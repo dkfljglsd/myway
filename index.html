@@ -6631,7 +6631,10 @@ function splitRequest(text){
  const to=endpoint&&!/\d\s*분$/.test(endpoint[1])?endpoint:null;
  if(from||to)return {origin:from?.[1].trim(),destination:(to?to[1]:rest).trim(),condition:to?.[2]?.trim()||'',route:true};
  const u=understand(text);
- const condition=impliedToilet(text)||(Object.keys(u.add).length||u.del.length||u.limit!=null)&&/(길|경로|걸|피해|선호|상관|분|위주)/.test(text)&&!/(아파트|마을|도서관|공원|정류장|역)$/.test(text);
+ const hasPreference=Object.keys(u.add).length||u.del.length||u.limit!=null;
+ const preferenceWording=/(길|경로|걸|피해|선호|상관|분|위주)/.test(text)||
+  /(?:싫(?:어(?:요)?|다|음|습니다)|좋아(?:요)?|말고|피하기|없이)[\s.!?…]*$/.test(text);
+ const condition=impliedToilet(text)||hasPreference&&preferenceWording&&!/(아파트|마을|도서관|공원|정류장|역)$/.test(text);
  return {destination:condition?'':text,condition:condition?text:'',route:condition}
 }
 function tripPrefs(){return {ignored:[...(S.ignored||[])],conds:{...S.conds},limit:S.limitSet?S.limit:null}}
