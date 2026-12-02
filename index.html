@@ -6746,8 +6746,14 @@ function localPlaces(q){
  const places=[...placeList(),...PLACES].filter(p=>p.name===q||p.tag===q&&['집','회사','학교'].includes(q));
  return places.filter((p,i)=>places.findIndex(other=>hav(other.ll,p.ll)<30)===i)
 }
+const withoutSpeaker=text=>text.replace(/^(?:나는|난|나|저는|전|저)\s+/,'');
 async function placeCandidates(q){
  const local=localPlaces(q);if(local.length)return local;
+ const name=withoutSpeaker(q);
+ if(name!==q){
+  const matches=localPlaces(name);
+  if(matches.length)return matches;
+ }
  const res=await fetch(nomUrl(q,8));if(!res.ok)throw Error('place search');
  return nomMap(await res.json())
 }
@@ -6762,6 +6768,8 @@ function nearestToiletPlace(ll){
 }
 function splitRequest(text){
  if(localPlaces(text).length)return {destination:text,condition:''};
+ const request=withoutSpeaker(text);
+ if(request!==text&&localPlaces(request).length)return {destination:request,condition:''};
  const lead=text.match(/^(.+?)(?:[,，.!]\s*|(?:워서|파서|려서|해서|한데|운데|워|파|이야|해)\s+)(.+?까지.*)$/);
  if(lead){
   const prefix=text.slice(0,text.length-lead[2].length).trim();
@@ -6773,7 +6781,6 @@ function splitRequest(text){
    return {...part,condition:prefix+' '+(part.condition||''),route:true,update:null}
   }
  }
- const request=text.replace(/^(?:나는|난|나|저는|전|저)\s+/,'');
  const from=request.match(/^(.+?)에서\s*(.+)$/);
  const rest=(from?from[2]:request).trim();
  const origin=from?.[1].trim();
