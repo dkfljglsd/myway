@@ -812,7 +812,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rcd .rcd-stats svg{flex:none;width:15px;height:15px}
 .rcd .rcd-stats small{white-space:nowrap;font-size:12px}
 
-.taste-entry .cin{padding:0}
+.taste-entry .cin{padding:0;border-top:0}
 .taste-entry .send:disabled{background:#e1e5ea;color:#626c78}
 .taste-entry [role=status]:not(:empty){display:block;margin:8px 2px 0;line-height:1.5}
 
@@ -835,7 +835,6 @@ body:has(.rview) .ours-ctl2{display:none!important}
  color:var(--gd);text-align:start;font-size:var(--ui-meta);font-weight:700;
 }
 .taste-sentence .taste-entry{padding-bottom:6px}
-.taste-sentence .cin{border-top:0}
 .inline-entry{position:relative;display:flex;align-items:center;flex:1;min-width:0}
 :is(.spage,.taste-sentence) .inline-entry>input{
  width:100%;height:44px;padding:0 48px 0 18px;border:1px solid var(--my-line,#e1e5ea);
@@ -5469,7 +5468,7 @@ const DIRECTIONS=[
  ['bright','dark','어두운 길',/밝(?:은|게|기)?|환한|가로등(?:이)?\s*(?:많|있는)?/,/어두운|어둡|어둑|가로등(?:이)?\s*(?:없|적)/],
  ['main','sideRoad','골목 위주',/큰\s?길|대(?:로변|로)/,/골목(?:길)?|이면도로|작은\s?길/],
  ['quiet','noisy','소음 많은 길',/조용|소음(?:이)?\s*(?:적|없)|한적/,/시끄러|시끄럽|소란|소음(?:이)?\s*(?:많|큰)?/],
- ['crowd','busy','사람 많은 길',/혼잡(?:이)?\s*적|사람(?:이)?\s*(?:적|없)|한산/,/붐비|붐빌|북적|번화|혼잡|술집|취객|사람(?:이)?\s*(?:많|있는)?/],
+ ['crowd','busy','사람 많은 길',/(?:술집|주점)(?:이|은|가|는)?\s*(?:(?:아예|거의|별로|별루)\s*)?(?:없|적|드물|드문)|혼잡(?:이)?\s*적|사람(?:이)?\s*(?:적|없)|한산/,/붐비|붐빌|북적|번화|혼잡|술집|주점|취객|사람(?:이)?\s*(?:많|있는)?/],
  ['turns','manyTurns','방향 전환 많게',/직진|단순|(?:덜|안)\s*꺾|꺾임(?:이)?\s*적|방향\s*전환(?:이)?\s*적/,/많이\s*꺾|꺾임(?:이)?\s*많|구불|방향\s*전환(?:이)?\s*많|꺾|방향\s*전환/],
  ['fast','longer','시간이 더 걸리는 길',/빠른|빠르게|빨리|급해|최단\s*시간|최단/,/느린|느리게|천천히|오래\s*걸리|시간(?:이)?\s*(?:더\s*)?(?:걸리는|오래\s*걸)/],
  ['cctv','lessCctv','CCTV 적은 길',/CCTV|씨씨티비|방범|감시\s?카메라/i,/(?:CCTV|씨씨티비|감시\s?카메라)(?:가|는)?\s*(?:없|적|드문|없는)/i],
@@ -5531,8 +5530,8 @@ const routePhraseExamples={
  sideRoad:['차도 말고 동네 안쪽으로','큰 도로 옆은 싫어','주택가 사이로 가자','이면도로 쪽으로','사잇길로 가고 싶어','좁은 골목으로'],
  quiet:['차 소리 좀 덜 들리는 데로','차 소리 안 나는 데로','차 소리 덜 나는 쪽','차 안 다니는 쪽','귀가 덜 시끄러운 쪽','차량 소음 피해서','경적 덜 들리는 쪽으로','차량 경적 소리가 줄어드는 쪽으로','소리가 잔잔한 곳으로'],
  noisy:['차 소리가 나는 데로','조용한 쪽 말고','차량 소리가 많이 들리는 쪽','소리가 큰 쪽으로','시끌벅적한 소리 나는 데','소음 있어도 되는 길'],
- crowd:['인파 피해서','인파에 치이기 싫어','사람들이 몰린 데는 싫어','북적이지 않는 쪽','혼자 걷기 좋은 한산한 곳','인적 드문 곳으로'],
- busy:['사람들 많이 다니는 곳으로','인적 없는 데는 무서워','인파가 있는 쪽으로','사람들 보이는 데로','사람 왕래가 잦은 곳','번화가 지나가는 쪽으로'],
+ crowd:['술집 없으면 좋겠어','술집 별로 없는 쪽으로','주점이 적은 동네로','술집 피하고 싶어','인파 피해서','인파에 치이기 싫어','사람들이 몰린 데는 싫어','북적이지 않는 쪽','혼자 걷기 좋은 한산한 곳','인적 드문 곳으로'],
+ busy:['술집 많은 데로','주점이 많은 쪽으로','술집이 모여 있는 쪽으로','술집 있는 쪽으로','사람들 많이 다니는 곳으로','인적 없는 데는 무서워','인파가 있는 쪽으로','사람들 보이는 데로','사람 왕래가 잦은 곳','번화가 지나가는 쪽으로'],
  turns:['길을 자꾸 헷갈려','길을 잘 못 찾아','길을 자주 헤매','저 길치예요','길치라 한눈에 찾기 쉬운 데로','헤매지 않게 안내해줘','모퉁이 몇 번만 돌면 되는 곳','복잡하게 돌아가지 않게'],
  manyTurns:['여러 번 돌아가는 쪽','모퉁이 여러 번 돌기','굽이굽이 이어지는 데로','직진만 하는 길은 싫어','이리저리 방향 바꾸면서','길이 자주 구부러지는 쪽'],
  fast:['최대한 일찍 도착하고 싶어','시간이 별로 없어','시간 없어','늦었어','빨리 도착해야 해','지체 없이 가고 싶어','지름길로 가고 싶어','제일 먼저 도착하는 쪽'],
@@ -6306,7 +6305,7 @@ function previewHTML(){const r=route(S.sel),eta=new Date(Date.now()+r.time*60000
 async function runFind(){try{await findRoutes();S.noted=false}catch(e){S.loading=false;S.err=true}render();drawMap();fitView()}
 function startRoute(p,keepPrefs=false){if(!p)return;if(hav(p.ll,S.start.ll)<80){toast('지금 위치와 너무 가까워요');return}
  S.overlayOverride=null;S.dest={name:p.name,sub:p.sub||'',ll:p.ll,toiletDestination:p.toiletDestination};S.destText=p.name;S.destPicked=p.name;addRecent(S.dest);S.routes=null;S.sel=null;S.err=null;S.previewOpen=false;
- if(!keepPrefs&&!S._keepVia&&S.screen!=='chat'){usePrefs(prefConds());S.tripUndo=null;S.tripChanges=[]}
+ if(!keepPrefs&&!S._keepVia&&S.screen!=='chat'){usePrefs(prefConds())}
  go('chat');runFind()}
 
 /* ===== 조건 입력 → AI 해석 확인 → 경로 비교 → 조건 수정 ===== */
@@ -6723,7 +6722,7 @@ function go(sc,opts={}){
  wantCenter=false;S.displayTab=null;
  if(sc==='home'||sc==='map')S.searchFromMap=false;
  if(sc!=='search'){searchVersion++;S.pendingTrip=null;S.searchHint='';S.sbusy=false}
- if(sc==='home'){S.ignored=[];S.guideHistory=LS.get(K('trips'),[]);S.returnToRoute=false;S.tripUndo=null;S.tripChanges=[];if(S.tripOrigin){S.start=S.tripOrigin;S.tripOrigin=null}}
+ if(sc==='home'){S.ignored=[];S.guideHistory=LS.get(K('trips'),[]);S.returnToRoute=false;if(S.tripOrigin){S.start=S.tripOrigin;S.tripOrigin=null}}
  if(sc==='taste'||S.screen==='taste')S.tasteDraft=null;
  stopNav();try{LS.set(K('learn'),S.learn)}catch(e){}S.screen=sc;if(['home','chat','arrive'].includes(sc))S.snap=(sc==='chat'?0:1);if(sc==='home'){S.routes=null;S.dest=null;S.destText='';S.destPicked=null;S.sel=null;S.byMode={};S._lm={};S.mode='walk';S.previewOpen=false;S.chat=[]}if(sc==='place')S.chat=[];
  if(sc==='arrive'&&!S._arrMsg){S._arrMsg=true;S.chat=[];pushAi('도착했어요! 이 길은 어땠어요?\n예) “소음이 좀 신경 쓰였어”')}
@@ -6805,7 +6804,7 @@ function splitRequest(text){
  const u=understand(text);
  const hasPreference=Object.keys(u.add).length||u.del.length||u.limit!=null;
  const preferenceWording=/(길|경로|걸|피해|선호|상관|분|위주)/.test(text)||
-  /(?:싫(?:어(?:요)?|다|음|습니다)|좋아(?:요)?|말고|피하기|없이)[\s.!?…]*$/.test(text);
+  /(?:싫(?:어(?:요)?|다|음|습니다)|좋아(?:요)?|좋겠(?:어(?:요)?|다|습니다)|말고|피하기|없이)[\s.!?…]*$/.test(text);
  const condition=impliedToilet(text)||!placeNameEnding.test(text)&&(u.similar||hasPreference&&preferenceWording);
  if(origin&&!condition)return {origin,destination:rest,condition:'',route:true};
  return {destination:condition?'':text,condition:condition?text:'',route:condition,update:condition?u:null}
@@ -6835,7 +6834,6 @@ async function resolveTrip(trip,version){
   if(hav(start.ll,trip.destination.ll)<80){toast('출발지와 너무 가까워요');trip.destination=null;trip.destinationText='';return resolveTrip(trip,version)}
   if(trip.origin&&!S.tripOrigin)S.tripOrigin=S.start;
   S.start=start;usePrefs(trip.base);applyU(trip.update);
-  S.tripChanges=tasteChanges(trip.base,tripPrefs());S.tripUndo=S.tripChanges.length?trip.base:null;
   S.pendingTrip=null;S.sbusy=false;S._keepVia=S.returnToRoute;
   if(trip.urgent&&!trip.destination.toiletDestination){
    if(!S.returnToRoute)S.via=[];
@@ -7016,7 +7014,7 @@ document.addEventListener('click',async e=>{
    S.editOpen=false;if(!changes.length&&!urgent){render();break}
    usePrefs(next);
    if(urgent){if(ME)S.start={name:'현재 위치',sub:meSub||'내 위치',ll:ME.ll};insertUrgentToilet(S.dest)}
-   S.tripUndo=base;S.tripChanges=changes;S._keepVia=true;startRoute(S.dest,true);S._keepVia=false;break}
+   S._keepVia=true;startRoute(S.dest,true);S._keepVia=false;break}
   case 'detailClose':if(el.classList.contains('scrim')&&e.target!==el)break;S.detailOpen=false;render();break;
   case 'startGo':addRecent(S.dest);S.chosen=S.sel;S.prog=0;saveTrip();go('nav');break;
   case 'say':{S.devOpen=false;render();userSay(el.dataset.t);break}
@@ -7029,7 +7027,6 @@ document.addEventListener('click',async e=>{
    else openRouteSearch();
    break;
   case 'submitSearch':void doSearch(S.q);break;
-  case 'tripUndo':if(S.tripUndo){usePrefs(S.tripUndo);S.tripUndo=null;S.tripChanges=[];S._keepVia=true;startRoute(S.dest,true);S._keepVia=false}break;
   case 'routeWhy':if(S.routes){S.detailOpen=true;S.noted=true;render()}break;
   case 'pickDest':{const d={name:el.dataset.n,ll:[+el.dataset.lat,+el.dataset.lng]};if(hav(d.ll,S.start.ll)<80){toast('출발지와 너무 가까워요');break}
    S.dest=d;S.destText=d.name;S.routes=null;S.sel=null;S.step='input';go('home');break}
@@ -7815,7 +7812,7 @@ function recommendationReason(route){
 function resultsHTML(){
  const m=MD(),ac=m==='walk'||m==='bike';
  let h=`<div class="topbar"><div class="rbox"><button class="swp" data-act="swapDir" aria-label="출발·도착 바꾸기">${ic('swap',24,'#667580')}</button><div class="rrows"><div class="rrow" data-act="changeStart"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b></div></div><button class="viab" data-act="via" aria-label="경유지 추가">${ic('plus',22,'#99a2ad')}</button><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button><button class="ib sm" data-act="moreMenu" aria-label="더보기">${ic('more',22,'#667580')}</button></div></div>${mtabsHTML()}</div>
- <div class="rbottom" id="rsheet"><div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div>${S.tripUndo?changeNote('이번 경로',S.tripChanges,'tripUndo',S.loading):''}`;
+ <div class="rbottom" id="rsheet"><div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div>`;
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
   h+=`<div class="rcards"><div class="rcd on" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
