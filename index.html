@@ -5470,7 +5470,7 @@ const DIRECTIONS=[
  ['main','sideRoad','골목 위주',/큰\s?길|대(?:로변|로)/,/골목(?:길)?|이면도로|작은\s?길/],
  ['quiet','noisy','소음 많은 길',/조용|소음(?:이)?\s*(?:적|없)|한적/,/시끄러|시끄럽|소란|소음(?:이)?\s*(?:많|큰)?/],
  ['crowd','busy','사람 많은 길',/혼잡(?:이)?\s*적|사람(?:이)?\s*(?:적|없)|한산/,/붐비|붐빌|북적|번화|혼잡|술집|취객|사람(?:이)?\s*(?:많|있는)?/],
- ['turns','manyTurns','방향 전환 많게',/직진|단순|덜\s*꺾|꺾임(?:이)?\s*적|방향\s*전환(?:이)?\s*적/,/많이\s*꺾|꺾임(?:이)?\s*많|구불|방향\s*전환(?:이)?\s*많|꺾|방향\s*전환/],
+ ['turns','manyTurns','방향 전환 많게',/직진|단순|(?:덜|안)\s*꺾|꺾임(?:이)?\s*적|방향\s*전환(?:이)?\s*적/,/많이\s*꺾|꺾임(?:이)?\s*많|구불|방향\s*전환(?:이)?\s*많|꺾|방향\s*전환/],
  ['fast','longer','시간이 더 걸리는 길',/빠른|빠르게|빨리|급해|최단\s*시간|최단/,/느린|느리게|천천히|오래\s*걸리|시간(?:이)?\s*(?:더\s*)?(?:걸리는|오래\s*걸)/],
  ['cctv','lessCctv','CCTV 적은 길',/CCTV|씨씨티비|방범|감시\s?카메라/i,/(?:CCTV|씨씨티비|감시\s?카메라)(?:가|는)?\s*(?:없|적|드문|없는)/i],
  ['acc','throughAcc','사고다발구역 더 지나기',/사고(?:다발)?\s*(?:구역|지역|구간)?(?:을|은)?\s*(?:회피|피하|피해|피하고|없는|적은)/,/사고(?:\s*다발)?\s*(?:구역|지역|구간)?/],
@@ -5611,6 +5611,7 @@ function similarRoutePreferences(text,u){
 }
 
 function understand(t){
+ t=t.replace(/꺽/g,'꺾');
  const o={add:{},del:[],up:[],limit:null,intent:'route',route:null};
  rulePreferences(t,o);
  similarRoutePreferences(t,o);
@@ -6773,11 +6774,24 @@ function splitRequest(text){
    return {...part,condition:prefix+' '+(part.condition||''),route:true,update:null}
   }
  }
- const from=text.match(/^(.+?)에서\s*(.+)$/);
- const rest=(from?from[2]:text).trim();
+ const request=text.replace(/^(?:나는|난|나|저는|전|저)\s+/,'');
+ const from=request.match(/^(.+?)에서\s*(.+)$/);
+ const rest=(from?from[2]:request).trim();
+ const origin=from?.[1].trim();
+ // Conversational destination, for example "유성온천역 가는데 밝은 길로".
+ const travel=rest.match(/^(.+?)(\s*)(?:가는데|갈\s*건데|가려는데|가는\s*길(?:인데|에)?|가야\s*하는데|가고\s*싶은데)(?=\s|[,，.]|$)[\s,，.]*(.*)$/);
+ if(travel){
+  const placeText=travel[1].trim(),condition=travel[3].trim();
+  const withoutParticle=placeText.replace(/\s*(?:으로|로|에)$/,'');
+  const knownPlace=name=>localPlaces(name).length||placeNameEnding.test(name);
+  const destination=!knownPlace(placeText)&&knownPlace(withoutParticle)?withoutParticle:placeText;
+  const known=knownPlace(destination);
+  if(known||(travel[2]&&/^[가-힣A-Za-z0-9 ·-]+$/.test(destination)&&!splitRequest(destination).route)){
+   return {origin,destination,condition,route:true}
+  }
+ }
  const endpoint=rest.match(/^(.+?)까지(?:\s*(.*))?$/);
  const to=endpoint&&!minuteAmountEnding.test(endpoint[1].trim())?endpoint:null;
- const origin=from?.[1].trim();
  if(to)return {origin,destination:to[1].trim(),condition:to[2]?.trim()||'',route:true};
  const toward=rest.match(/^(.+?)(?:으로|로|에)\s+(.+)$/);
  if(toward&&(localPlaces(toward[1].trim()).length||placeNameEnding.test(toward[1].trim()))){
