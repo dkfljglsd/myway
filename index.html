@@ -5665,7 +5665,11 @@ function msgHTML(m){
 function renderChat(scroll=true){
  const log=$('#clog');if(!log)return;
  log.innerHTML=S.chat.map(msgHTML).join('')+(S.loading&&!S.chat.some(m=>m.typing)?`<div class="msg ai"><div class="av">${ic('spark',16,'#fff')}</div><div class="bub"><span class="dots"><i></i><i></i><i></i></span> ${esc(S.loadMsg||'')}</div></div>`:'');
- const sg=$('#sugs');if(sg)sg.innerHTML=S.busy?'':sugs().map(t=>`<button class="sg" data-act="say" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+ const sg=$('#sugs');
+ if(sg){
+  const finish=S.screen==='arrive'?'<button type="button" class="sg" data-act="say" data-t="마쳤어요">마치기</button>':'';
+  sg.innerHTML=S.busy?'':finish+sugs().map(t=>`<button class="sg" data-act="say" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+ }
  if(scroll)log.scrollTop=log.scrollHeight}
 async function findRoutes(){
  S.guideHistory=LS.get(K('trips'),[]);
