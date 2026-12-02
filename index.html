@@ -6804,6 +6804,13 @@ function splitRequest(text){
   const tail=splitRequest(toward[2]);
   if(tail.route&&!tail.destination)return {...tail,origin,destination:toward[1].trim()}
  }
+ // A spoken request can put a destination directly before its route preferences.
+ for(const gap of [...rest.matchAll(/\s+/g)].reverse()){
+  const destination=rest.slice(0,gap.index);
+  if(!placeNameEnding.test(destination)&&!localPlaces(destination).length)continue;
+  const tail=splitRequest(rest.slice(gap.index+gap[0].length));
+  if(tail.route&&!tail.destination)return {...tail,origin,destination};
+ }
  if(origin&&(localPlaces(origin).length||placeNameEnding.test(origin))){
   const tail=splitRequest(rest);
   if(tail.route)return {...tail,origin};
