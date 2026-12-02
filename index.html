@@ -5139,7 +5139,9 @@ const PLACES=[
  {name:'유성온천역',sub:'대전 도시철도 1호선 · 봉명동',ll:[36.35363,127.33867]},
  {name:'봉명동',sub:'대전 유성구',ll:[36.35372,127.34497]},
  {name:'어은동',sub:'대전 유성구',ll:[36.36805,127.35423]},
- {name:'충남대학교',sub:'대전 유성구 대학로',ll:[36.36988,127.34483]}
+ {name:'충남대학교',sub:'대전 유성구 대학로',ll:[36.36988,127.34483]},
+ // ETRI FEMC directions: https://www.etri.re.kr/femc/femc/sub01_03_01.do
+ {name:'한국전자통신연구원',sub:'ETRI 대전본원 · 대전 유성구 가정로 218',ll:[36.383191,127.367158],aliases:['에트리','etri','한국전자통신연구원 대전본원']}
 ];
 const PERSONA={
  minjun:{desc:'수업 후 약속 장소로 걸어가는 25세 대학생. 덜 꺾이는 길을 원함.',dest:{name:'유성온천역 (약속 장소)',ll:PLACES[0].ll},text:'덜 꺾이는 길이 좋아. 조금 돌아가도 괜찮아'},
@@ -6743,7 +6745,9 @@ function openRouteSearch(){
  S.searchHint='';S.q='';S.sres=null;S.sbusy=false;go('search')
 }
 function localPlaces(q){
- const places=[...placeList(),...PLACES].filter(p=>p.name===q||p.tag===q&&['집','회사','학교'].includes(q));
+ const alias=q.toLowerCase();
+ const places=[...placeList(),...PLACES].filter(p=>
+  p.name===q||p.aliases?.includes(alias)||p.tag===q&&['집','회사','학교'].includes(q));
  return places.filter((p,i)=>places.findIndex(other=>hav(other.ll,p.ll)<30)===i)
 }
 const withoutSpeaker=text=>text.replace(/^(?:나는|난|나|저는|전|저)\s+/,'');
