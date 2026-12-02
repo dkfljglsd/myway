@@ -5489,7 +5489,7 @@ function rulePreferences(text,u){
   const suffix=text.slice(m.end,tokens[i+1]?.index).split(/[,.;!?]|그리고|하지만/)[0];
   const prefix=text.slice(0,m.index);
   const neutral=/상관\s*없|무관|필요\s*없|신경\s*(?:안|쓰지)|중요하지\s*않|조건.{0,3}(?:해제|삭제|빼)/.test(suffix);
-  const flip=/말고|싫|피하|피해|피했|배제|제외|지\s*않|원하지\s*않/.test(suffix)||/(?:안|덜)\s*$/.test(prefix);
+  const flip=/말고|싫|피하|피해|피했|배제|제외|지\s*않|원하지\s*않|무서워|무섭/.test(suffix)||m.key==='withStairs'&&/오르.*(?:힘들|아파|아프)/.test(suffix)||/(?:안|덜)\s*$/.test(prefix);
   const phrase=text.slice(m.index,m.end);
   let keys=[m.key],weight=3;
   if(['crime','crimeMore','acc','throughAcc'].includes(m.key)){
@@ -5513,11 +5513,99 @@ function rulePreferences(text,u){
   }
  }
 }
+/* 한국어 경로 요청 예시. 각 묶음은 기존 경로 조건 또는 그 반대에 대응한다. */
+const routePhraseExamples={
+ bright:['밤이라 앞이 잘 보이는 데','앞이 잘 안 보여서 불 있는 데로','밤길 피하고 싶어','환한 곳을 찾아줘','불이 켜진 곳 위주로','어두컴컴한 데는 싫어','밤에도 발밑이 보이는 쪽','환하게 불 들어오는 데로','조명 있는 길로'],
+ dark:['불빛 적은 데로','네온사인 없는 쪽으로','빛이 덜 드는 데로','눈부시지 않은 쪽','조명이 덜 켜진 곳','캄캄한 데로'],
+ main:['좁은 데 말고 널찍한 도로로','차도 옆 넓은 보도로','골목 들어가기 싫어','폭 넓은 도로 위주','대로변에서 벗어나기 싫어','큰 도로 따라서'],
+ sideRoad:['차도 말고 동네 안쪽으로','큰 도로 옆은 싫어','주택가 사이로 가자','이면도로 쪽으로','사잇길로 가고 싶어','좁은 골목으로'],
+ quiet:['차 소리 좀 덜 들리는 데로','차 소리 안 나는 데로','차 소리 덜 나는 쪽','차 안 다니는 쪽','귀가 덜 시끄러운 쪽','차량 소음 피해서','경적 덜 들리는 쪽으로','차량 경적 소리가 줄어드는 쪽으로','소리가 잔잔한 곳으로'],
+ noisy:['차 소리가 나는 데로','조용한 쪽 말고','차량 소리가 많이 들리는 쪽','소리가 큰 쪽으로','시끌벅적한 소리 나는 데','소음 있어도 되는 길'],
+ crowd:['인파 피해서','인파에 치이기 싫어','사람들이 몰린 데는 싫어','북적이지 않는 쪽','혼자 걷기 좋은 한산한 곳','인적 드문 곳으로'],
+ busy:['사람들 많이 다니는 곳으로','인적 없는 데는 무서워','인파가 있는 쪽으로','사람들 보이는 데로','사람 왕래가 잦은 곳','번화가 지나가는 쪽으로'],
+ turns:['길을 자꾸 헷갈려','길을 잘 못 찾아','길을 자주 헤매','저 길치예요','길치라 한눈에 찾기 쉬운 데로','헤매지 않게 안내해줘','모퉁이 몇 번만 돌면 되는 곳','복잡하게 돌아가지 않게'],
+ manyTurns:['여러 번 돌아가는 쪽','모퉁이 여러 번 돌기','굽이굽이 이어지는 데로','직진만 하는 길은 싫어','이리저리 방향 바꾸면서','길이 자주 구부러지는 쪽'],
+ fast:['최대한 일찍 도착하고 싶어','시간이 별로 없어','시간 없어','늦었어','빨리 도착해야 해','지체 없이 가고 싶어','지름길로 가고 싶어','제일 먼저 도착하는 쪽'],
+ longer:['시간 좀 더 써도 돼','한 바퀴 돌아가고 싶어','산책하듯 여유롭게 가고 싶어','여유 있게 오래 걷고 싶어','지름길 말고 느긋하게','금방 도착하지 않아도 돼'],
+ cctv:['방범 카메라가 보이는 데로','영상 찍히는 곳 지나가고 싶어','카메라 설치된 쪽으로','CCTV 없는 데는 무서워','감시 카메라 가까운 쪽','치안 카메라 있는 곳'],
+ lessCctv:['방범 카메라 적은 데','감시 카메라 많이 없는 곳','CCTV 덜 있는 길로','카메라가 드문 데로','카메라 없는 구간 위주','영상 찍히는 곳이 적은 쪽'],
+ acc:['교통사고 자주 나는 데는 피하고 싶어','보행 사고 잦은 곳 우회','사고가 자주 난 데는 싫어','교통사고 많은 곳 빼고','차 사고 잦은 구간을 덜 지나게','사고 많은 도로를 피해'],
+ throughAcc:['사고 잦은 구간 더 지나기','교통사고 많은 구간으로','보행 사고가 자주 난 데를 더 지나가','사고다발구역을 더 지나가는 길','사고가 잦은 쪽 위주로','사고다발구역 통과하는 쪽'],
+ stairs:['계단 싫어','유모차 끌고 가고 있어','유모차를 끌고 가요','아기랑 유모차 밀고 있어','무릎이 안 좋아','무릎이 불편해','계단 오르기 힘들어','계단 있는 곳은 피하고 싶어','짐이 무거워서 층계 없는 데로','계단 오르면 무릎이 아파','층계 안 오르는 길로','계단을 하나도 안 밟게','계단을 덜 오르는 쪽'],
+ withStairs:['계단 타고 가자','층계로 올라가고 싶어','계단 있는 데로 가자','계단 있는 쪽으로','계단을 이용해서','계단으로 오르는 길'],
+ toilet:['중간에 화장실 들르고 싶어','볼일 볼 곳 가까이 지나고 싶어','공중화장실 가까운 쪽','도중에 볼일 볼 데가 있으면 좋겠어','화장실이 있는 곳을 지나가','화장실을 찾기 쉬운 데로'],
+ awayToilet:['공중화장실에서 멀리 가고 싶어','화장실 앞 지나기 싫어','화장실 없는 쪽으로','화장실과 떨어진 쪽으로','공중화장실 쪽은 피해서','화장실과 거리가 있는 데로'],
+ rest:['앉아서 쉴 데가 있었으면','잠깐 앉을 자리가 있는 데로','중간에 앉았다 가고 싶어','도중에 잠깐 앉았다 가고 싶어','걷다 중간에 잠깐 쉬고 싶어','벤치가 있는 쪽으로','앉아 쉴 곳이 많은 길'],
+ lessRest:['벤치가 별로 없는 데로','쉼터에서 멀리 가고 싶어','쉴 곳 없는 쪽으로','무더위쉼터 적은 길','앉을 곳이 드문 쪽','벤치 적은 데로'],
+ bell:['위급할 때 신고 버튼 누를 수 있는 데','긴급 호출 버튼 가까이','위급할 때 누르는 버튼 보이는 길','안심벨 가까운 쪽으로','비상벨 있는 쪽으로','신고할 수 있는 버튼 있는 데'],
+ lessBell:['긴급 호출 버튼 적은 길','신고 버튼 없는 쪽','안심벨이 드문 데','비상벨이 덜 보이는 데','비상벨과 거리가 있는 쪽','비상 호출 장치 적은 쪽'],
+ crime:['범죄 신고가 잦은 데는 피하고 싶어','치안 안 좋은 동네 빼고','범죄로 불안한 곳은 싫어','범죄 많은 동네 우회','범죄가 적은 동네로','사건 많은 데는 피해서'],
+ crimeMore:['범죄주의구간을 더 지나서','범죄주의구간이 많은 쪽으로','범죄 신고가 잦은 동네 쪽','치안이 나쁜 쪽 위주로','범죄주의구간을 통과하는 쪽','범죄주의구간 많이 지나는 데로']
+};
+function routePhraseVector(text){
+ const normalized=text.normalize('NFKC').toLowerCase().trim()
+  .replace(/(?:으로|로)?(?:가고\s*싶어|가고\s*싶어요|가\s*줘|가주세요)$/,'')
+  .replace(/(?:\s+(?:데|쪽|곳|방향)(?:으로|로)?|요)$/,'');
+ const words=(normalized.match(/[가-힣a-z0-9]+/g)||[])
+  .filter(word=>!/^(?:좀|조금|저는|제가)$/.test(word))
+  .map(word=>word.replace(/^(?:자꾸|계속|맨날|매번|자주)$/,'반복').replace(/^([가-힣]{2,})[은는이가을를]$/,'$1'));
+ const grams=new Map();
+ for(const word of words)if(word.length>1)grams.set('w:'+word,1);
+ const joined=words.join('');
+ for(const [size,weight] of [[2,1],[3,1.25]]){
+  for(let i=0;i<=joined.length-size;i++)grams.set(joined.slice(i,i+size),weight);
+ }
+ return {grams,norm:Math.sqrt([...grams.values()].reduce((sum,n)=>sum+n*n,0))};
+}
+const routePhraseVectors=Object.entries(routePhraseExamples).map(([key,examples])=>
+ [key,examples.map(routePhraseVector)]);
+function cosineRouteCondition(text){
+ const {grams,norm}=routePhraseVector(text);
+ if(grams.size<3)return null;
+ let bestKey=null,best=0,second=0;
+ for(const [key,examples] of routePhraseVectors){
+  let score=0;
+  for(const example of examples){
+   let dot=0;
+   for(const [gram,weight] of grams)dot+=weight*(example.grams.get(gram)||0);
+   score=Math.max(score,dot/(norm*example.norm));
+  }
+  if(score>best){second=best;best=score;bestKey=key}
+  else second=Math.max(second,score);
+ }
+ const minimum=grams.size<6?.99:.43;
+ return best>=minimum&&best-second>=.08?{key:bestKey,score:best}:null;
+}
+const spokenMinutes={한:1,두:2,세:3,네:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9,열:10,열한:11,열두:12,열세:13,열네:14,열다섯:15,일:1,이:2,삼:3,사:4,오:5,육:6,칠:7,팔:8,구:9,십:10,십일:11,십이:12,십삼:13,십사:14,십오:15};
+const minuteAmount=new RegExp('(\\d+|'+Object.keys(spokenMinutes).join('|')+')\\s*분');
+const minuteAmountEnding=new RegExp(minuteAmount.source+'$');
+const placeNameEnding=/(?:아파트|빌라|빌딩|상가|도서관|학교|유치원|어린이집|병원|약국|카페|식당|공원|정류장|구청|시청|주민센터|우체국|시장|역|주차장|편의점|마트|제과점|부동산|상점|서점|책방|호텔|미술관|박물관|극장|센터|타워|은행|마을|\d+번길)[\s.!?…]*$/;
+function similarRoutePreferences(text,u){
+ const explicit=new Set([...Object.keys(u.add),...u.del]);
+ for(const clause of text.split(/[,，.!?;\n]+|그리고\s*|근데\s*|대신\s*|\s+및\s+/)){
+  const phrase=clause.trim();
+  if(placeNameEnding.test(phrase)||/(?:상관\s*없|무관|조건\s*(?:해제|삭제))/.test(phrase))continue;
+  const match=cosineRouteCondition(phrase);
+  if(!match)continue;
+  const {key,score}=match,opposite=oppositeCondition[key];
+  u.similar=true;
+  if(Object.hasOwn(u.add,key)||explicit.has(key)&&explicit.has(opposite)&&!Object.hasOwn(u.add,opposite))continue;
+  // Keep explicit wording unless the full phrase matches a labeled example closely.
+  if(explicit.has(opposite)&&score<.92)continue;
+  delete u.add[opposite];
+  const mildStairs=key==='stairs'&&/계단.*(?:덜|적)/.test(phrase);
+  u.add[key]=mildStairs||['crime','crimeMore','acc','throughAcc'].includes(key)?2:3;
+  u.del=u.del.filter(k=>k!==key&&k!==opposite);
+  u.del.push(opposite);
+ }
+}
+
 function understand(t){
  const o={add:{},del:[],up:[],limit:null,intent:'route',route:null};
  rulePreferences(t,o);
- const n=t.match(/(\d+)\s*분/);
- if(n&&/(돌아|걸려|더|추가|까지|이내|정도)/.test(t))o.limit=Math.min(15,+n[1]);
+ similarRoutePreferences(t,o);
+ const n=t.match(minuteAmount);
+ if(n&&/(돌아|걸려|더|추가|까지|이내|정도)/.test(t))o.limit=Math.min(15,spokenMinutes[n[1]]??Number(n[1]));
  else if(/(안\s?돌아|돌아가기\s?싫|돌아가긴\s?싫|바로\s?가|딱\s?최단)/.test(t))o.limit=0;
  else if(/(많이|한참)\s?(돌아|걸려)/.test(t))o.limit=10;
  else if(/(돌아가도|더\s?걸려도|괜찮)/.test(t))o.limit=-5;
@@ -6178,7 +6266,11 @@ function searchHTML(){
  let h=`<div class="page spage"><div class="shd"><button class="ib" data-act="back" aria-label="뒤로">${ic('back',24)}</button><input id="q" value="${esc(S.q)}" placeholder="장소, 주소 검색" autocomplete="off"></div>
  <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${l}</button>`).join('')}</div><div class="sdiv"></div>`;
  if(S.searchHint||!S.pickStart&&!S.pickVia&&list===null)h+='<p class="mini search-note" role="status">'+esc(S.searchHint||(S.returnToRoute?'예: 좀 더 어두운 길로':'예: 유성온천역까지 밝은 길로'))+'</p>';
- if(S.pendingTrip?.update){const names=Object.keys(S.pendingTrip.update.add).map(k=>CL[k]);if(names.length)h+='<p class="mini search-note">이번 경로 · '+esc(names.join(', '))+'</p>'}
+ if(S.pendingTrip?.update){
+  const {add,limit}=S.pendingTrip.update,names=Object.keys(add).map(k=>CL[k]);
+  if(limit!=null)names.push(limit===0?'돌아가지 않기':'추가 시간 '+(limit<0?5:limit)+'분 이내');
+  if(names.length)h+='<p class="mini search-note">이번 경로 · '+esc(names.join(', '))+'</p>'
+ }
  if(list!==null)h+=`<div class="pbody" style="padding:0 0 100px">${list.map((p,i)=>`<div class="li2" data-act="goPlaceS" data-i="${i}"><span class="ico">${ic('pin',18)}</span><span style="min-width:0"><b>${esc(p.name)}</b><small>${esc(p.sub||'')}</small></span><small class="dk">${distTxt(p)}</small></div>`).join('')||(S.sbusy||S.searchHint?'':'<p class="mini" style="padding:14px 18px">결과가 없어요. 다른 이름으로 검색해 보세요.</p>')}</div>`;
  else h+=`<div class="shead"><b>최근 검색</b>${rc.length?'<button class="lk" data-act="clearRecent">전체 삭제</button>':''}</div><div class="pbody" style="padding:0 0 100px">${rc.length?rc.map((p,i)=>`<div class="li2" data-act="goPlaceR" data-i="${i}"><span class="ico">${ic('star',16,'#0878D1')}</span><span style="min-width:0"><b>${esc(p.name)}</b><small>${esc(p.sub||'')}</small></span><button class="x" data-act="delRecent" data-i="${i}" aria-label="삭제">${ic('close',18,'#99a2ad')}</button></div>`).join(''):'<p class="mini" style="padding:14px 18px">최근 검색이 없어요.</p>'}</div>`;
  return h+'</div>'}
@@ -6622,20 +6714,38 @@ function nearestToiletPlace(ll){
 function splitRequest(text){
  if(localPlaces(text).length)return {destination:text,condition:''};
  const lead=text.match(/^(.+?)(?:[,，.!]\s*|(?:워서|파서|려서|해서|한데|운데|워|파|이야|해)\s+)(.+?까지.*)$/);
- if(lead&&impliedToilet(text.slice(0,text.length-lead[2].length))&&!impliedToilet(lead[2])){
-  const part=splitRequest(lead[2]);return {...part,condition:text.slice(0,text.length-lead[2].length)+' '+(part.condition||''),route:true}
+ if(lead){
+  const prefix=text.slice(0,text.length-lead[2].length).trim();
+  const urgent=impliedToilet(prefix)&&!impliedToilet(lead[2]);
+  const explicitSeparator=/[,，.!]$/.test(prefix);
+  const first=urgent||explicitSeparator?splitRequest(prefix.replace(/[,，.!]+$/,'')):null;
+  if(first?.route&&!first.destination){
+   const part=splitRequest(lead[2]);
+   return {...part,condition:prefix+' '+(part.condition||''),route:true,update:null}
+  }
  }
  const from=text.match(/^(.+?)에서\s*(.+)$/);
  const rest=(from?from[2]:text).trim();
  const endpoint=rest.match(/^(.+?)까지(?:\s*(.*))?$/);
- const to=endpoint&&!/\d\s*분$/.test(endpoint[1])?endpoint:null;
- if(from||to)return {origin:from?.[1].trim(),destination:(to?to[1]:rest).trim(),condition:to?.[2]?.trim()||'',route:true};
+ const to=endpoint&&!minuteAmountEnding.test(endpoint[1].trim())?endpoint:null;
+ const origin=from?.[1].trim();
+ if(to)return {origin,destination:to[1].trim(),condition:to[2]?.trim()||'',route:true};
+ const toward=rest.match(/^(.+?)(?:으로|로|에)\s+(.+)$/);
+ if(toward&&(localPlaces(toward[1].trim()).length||placeNameEnding.test(toward[1].trim()))){
+  const tail=splitRequest(toward[2]);
+  if(tail.route&&!tail.destination)return {...tail,origin,destination:toward[1].trim()}
+ }
+ if(origin&&(localPlaces(origin).length||placeNameEnding.test(origin))){
+  const tail=splitRequest(rest);
+  if(tail.route)return {...tail,origin};
+ }
  const u=understand(text);
  const hasPreference=Object.keys(u.add).length||u.del.length||u.limit!=null;
  const preferenceWording=/(길|경로|걸|피해|선호|상관|분|위주)/.test(text)||
   /(?:싫(?:어(?:요)?|다|음|습니다)|좋아(?:요)?|말고|피하기|없이)[\s.!?…]*$/.test(text);
- const condition=impliedToilet(text)||hasPreference&&preferenceWording&&!/(아파트|마을|도서관|공원|정류장|역)$/.test(text);
- return {destination:condition?'':text,condition:condition?text:'',route:condition}
+ const condition=impliedToilet(text)||!placeNameEnding.test(text)&&(u.similar||hasPreference&&preferenceWording);
+ if(origin&&!condition)return {origin,destination:rest,condition:'',route:true};
+ return {destination:condition?'':text,condition:condition?text:'',route:condition,update:condition?u:null}
 }
 function tripPrefs(){return {ignored:[...(S.ignored||[])],conds:{...S.conds},limit:S.limitSet?S.limit:null}}
 function usePrefs(p){S.ignored=[...(p.ignored||[])];S.conds={...p.conds};S.limit=p.limit??5;S.limitSet=p.limit!=null}
@@ -6684,10 +6794,25 @@ async function doSearch(q){
  const live=()=>S.screen==='search'&&searchVersion===version;
  const picking=S.pickStart||S.pickVia,old=S.pendingTrip;
  S.sbusy=true;S.searchHint='검색 중…';S.sres=[];render();
- if(old?.field&&!picking){old[old.field+'Text']=text;return resolveTrip(old,version)}
  try{
-  const part=splitRequest(text),base=S.returnToRoute?tripPrefs():prefConds(),u=understand(part.condition);
-  if(!picking&&gptKey&&!localPlaces(text).length&&(part.route||/\s/.test(text))){
+  const part=picking?{destination:text,condition:''}:splitRequest(text);
+  if(old?.field&&!picking){
+   if(!part.route)old[old.field+'Text']=text;
+   else{
+    const update=part.update||understand(part.condition);
+    for(const key of update.del)delete old.update.add[key];
+    Object.assign(old.update.add,update.add);
+    old.update.del=[...new Set([...old.update.del,...update.del])].filter(key=>!Object.hasOwn(old.update.add,key));
+    old.update.limit=update.limit??old.update.limit;
+    old.urgent=!!old.update.add.toilet&&(old.urgent||impliedToilet(text));
+    for(const field of ['origin','destination'])if(part[field]){
+     old[field]=null;old[field+'Text']=part[field];
+    }
+   }
+   return resolveTrip(old,version)
+  }
+  const base=S.returnToRoute?tripPrefs():prefConds(),u=part.update||understand(part.condition);
+  if(!picking&&gptKey&&!u.similar&&!localPlaces(text).length&&(part.route||/\s/.test(text))){
    try{
     const g=await gptConditions(text,{conds:base.conds,max_extra_minutes:base.limit},true);
     if(!live())return;
@@ -6865,7 +6990,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='req')S.req=e.target.value;if(e.target.id==='dest'){S.destText=e.target.value;if(S.destText!==S.destPicked)S.destPicked=null;clearTimeout(dtm);dtm=setTimeout(()=>destSuggest(S.destText),380)}if(e.target.id==='cinp')S.draft=e.target.value;
- if(e.target.id==='q'){S.q=e.target.value;const version=++searchVersion;clearTimeout(sdeb);S.sbusy=false;const text=S.q.trim();const header=e.target.closest('.shd');header.querySelector('[data-act="submitSearch"]').disabled=!text;if(!S.pendingTrip){S.sres=null;S.searchHint='';const list=$('.spage .pbody');if(list)list.hidden=true;const note=$('.spage .search-note');if(note)note.textContent=text?'검색 버튼이나 Enter를 눌러 주세요.':'예: 유성온천역까지 밝은 길로'}if(!S.pendingTrip&&text&&!splitRequest(text).route)sdeb=setTimeout(()=>suggestPlaces(text,version),500)}});
+ if(e.target.id==='q'){S.q=e.target.value;const version=++searchVersion;clearTimeout(sdeb);S.sbusy=false;const text=S.q.trim();const header=e.target.closest('.shd');header.querySelector('[data-act="submitSearch"]').disabled=!text;if(!S.pendingTrip){S.sres=null;S.searchHint='';const list=$('.spage .pbody');if(list)list.hidden=true;const note=$('.spage .search-note');if(note)note.textContent=text?'검색 버튼이나 Enter를 눌러 주세요.':'예: 유성온천역까지 밝은 길로'}if(!S.pendingTrip&&text)sdeb=setTimeout(()=>{if(S.pickStart||S.pickVia||!splitRequest(text).route)suggestPlaces(text,version)},500)}});
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();void doSearch(S.q)}if(e.target.id==='cinp'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();userSay(e.target.value)}});
 document.addEventListener('focusin',e=>{if(e.target.id==='cinp')S.focus=true});
 document.addEventListener('focusout',e=>{if(e.target.id==='cinp')setTimeout(()=>{S.focus=document.activeElement&&document.activeElement.id==='cinp'},0)});
@@ -7308,7 +7433,11 @@ function searchHTML(){
  let h=`<div class="page spage" aria-labelledby="search-title">${tabPageHeading('검색','search-title')}<div class="shd"><div class="inline-entry"><input id="q" value="${esc(S.q)}" placeholder="장소나 경로 조건 입력" maxlength="500" enterkeyhint="search" autocomplete="off"><button class="ib" data-act="submitSearch" aria-label="검색" ${S.q.trim()?'':'disabled'}>${ic('search',20)}</button></div></div>
  <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${l}</button>`).join('')}</div>`;
  if(S.searchHint||!S.pickStart&&!S.pickVia&&list===null)h+='<p class="mini search-note" role="status">'+esc(S.searchHint||(S.returnToRoute?'예: 좀 더 어두운 길로':'예: 유성온천역까지 밝은 길로'))+'</p>';
- if(S.pendingTrip?.update){const names=Object.keys(S.pendingTrip.update.add).map(k=>CL[k]);if(names.length)h+='<p class="mini search-note">이번 경로 · '+esc(names.join(', '))+'</p>'}
+ if(S.pendingTrip?.update){
+  const {add,limit}=S.pendingTrip.update,names=Object.keys(add).map(k=>CL[k]);
+  if(limit!=null)names.push(limit===0?'돌아가지 않기':'추가 시간 '+(limit<0?5:limit)+'분 이내');
+  if(names.length)h+='<p class="mini search-note">이번 경로 · '+esc(names.join(', '))+'</p>'
+ }
  h+=`<div class="shead"><h3>${list===null?'최근 검색':'검색 결과'}</h3>
   <button class="search-saved" type="button" data-act="tab" data-v="saved" aria-label="저장한 장소 보기">${savedStarHTML(11)}저장</button>
   ${list===null&&rc.length?'<button class="lk" type="button" data-act="clearRecent">전체 삭제</button>':''}
@@ -8060,7 +8189,7 @@ function decodeChanges(g,u,text){const changes={...g.changes};
   if(g.max_extra_minutes!=null)u.limit=Math.max(0,Math.min(15,Math.round(g.max_extra_minutes)));
 }
 async function gptRefine(text,u,current,quiet=false){
- if(!gptKey||!['route','refine'].includes(u.intent))return;
+ if(!gptKey||u.similar||!['route','refine'].includes(u.intent))return;
  try{const g=await gptConditions(text,current);decodeChanges(g,u,text);
   u.gpt=true;if(u.intent==='route'&&S.routes)u.intent='refine';
   if(!quiet)toast('GPT가 조건을 해석했어요')}
