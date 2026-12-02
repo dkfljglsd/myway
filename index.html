@@ -124,7 +124,6 @@ input[type=range]{width:100%;accent-color:var(--g)}
 .nbanner{position:absolute;left:10px;right:10px;top:calc(var(--top) + 10px);background:var(--g);color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:14px;align-items:center}
 .nbanner .arr{width:54px;height:54px;border-radius:12px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
 .nbanner b{font-size:24px;display:block;line-height:1.1}.nbanner span{font-size:14px;opacity:.95}
-.nwarn{position:absolute;left:10px;right:10px;top:calc(var(--top) + 96px);background:#fff;border-left:5px solid #FFC247;border-radius:12px;padding:10px 12px;box-shadow:0 3px 12px rgba(0,0,0,.2);font-size:13.5px}
 .ncard{position:absolute;left:10px;right:10px;bottom:calc(10px + var(--bot));background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 -2px 16px rgba(0,0,0,.2)}
 .ncard .big{font-size:24px;font-weight:800}.ncard .big small{font-size:14px;font-weight:500;color:var(--m);margin-left:6px}
 .ncard .rw{display:flex;gap:8px;margin-top:10px}.ncard .btn{height:44px;font-size:14.5px}
@@ -394,7 +393,6 @@ body{background:#dfe3ea}
 .nsheet .grab{height:18px}
 .nsheet .big{font-size:26px;font-weight:800;color:#0878D1}.nsheet .big small{font-size:15px;color:#667580;font-weight:500;margin-left:8px}
 .nsheet .rw{display:flex;gap:8px;margin-top:10px}.nsheet .btn{height:44px;font-size:14.5px}
-#nwarn{position:absolute;left:10px;right:10px;top:calc(var(--top) + 176px);z-index:26}#nwarn .nwarn{position:static}
 /* 얇은 탭바 */
 .tabbar{left:18px!important;right:18px!important;bottom:calc(8px + var(--bot))!important;height:52px!important;padding:0 6px!important;border-radius:26px!important;box-shadow:0 3px 14px rgba(20,30,60,.24)!important}
 .tabbar button{height:42px!important;border-radius:21px!important;font-size:12px!important;gap:0!important;max-width:92px}
@@ -5380,8 +5378,7 @@ function startNavSim(){
   const ni=navInfo(r,S.prog*r.len);navMarker.setLatLng(ni.ll);cue(ni);
   const sz=map.getSize(),pt=map.project(ni.ll,18).subtract([0,sz.y*.14]);map.setView(map.unproject(pt,18),18,{animate:false});
   const nd=$('#ndist');if(nd){nd.textContent=ni.m+'m';$('#ntext').textContent=ni.text;$('#narr').innerHTML=ic('up',34,'#0878D1',ni.rot);
-   $('#nrem').firstChild.nodeValue=ni.rem+'분';$('#neta').textContent=`${ni.eta} 도착 · ${ni.km}km`;
-   const w=$('#nwarn'),has=!!w.firstChild;if(ni.warn&&!has)w.innerHTML=warnHTML();if(!ni.warn&&has)w.innerHTML=''}
+   $('#nrem').firstChild.nodeValue=ni.rem+'분';$('#neta').textContent=`${ni.eta} 도착 · ${ni.km}km`}
   if(S.prog>=1){go('arrive');return}
   navRaf=requestAnimationFrame(tick)})(last);
 }
@@ -6556,7 +6553,7 @@ const screenContent={
  who:'.profile-page > *',
  place:'.topbar',
  chat:'.topbar',
- nav:'.ntop,#nwarn',
+ nav:'.ntop',
  arrive:'.topbar'
 };
 const screenSheets={place:'#psheet',chat:'#rsheet',nav:'.nsheet',arrive:'#sheet'};
@@ -6636,7 +6633,7 @@ function render({focusSearch=true,revealRoute=false}={}){
   if(sc==='place')h+=placeHTML();
  if(sc==='saved')h+=savedHTML();
   if(sc==='nav'&&S.routes){const r=route(S.chosen),ni=navInfo(r,S.prog*r.len);
-   h+=`<div class="ntop"><div class="nhead"><button class="ib" data-act="endNav" aria-label="뒤로">${ic('back',22,'#fff')}</button><i class="nd"></i><span class="nt">${esc(S.start.sub||'현재 위치')}</span><span class="na">→</span><i class="nd"></i><span class="nt">${esc(S.dest?S.dest.name:'')}</span></div><div class="nturn"><div class="arr" id="narr">${ic('up',34,'#0878D1',ni.rot)}</div><div class="ntx"><span id="ntext">${ni.text}</span><b id="ndist">${ni.m}m</b></div></div></div><div id="nwarn">${ni.warn?warnHTML():''}</div>`;
+   h+=`<div class="ntop"><div class="nhead"><button class="ib" data-act="endNav" aria-label="뒤로">${ic('back',22,'#fff')}</button><i class="nd"></i><span class="nt">${esc(S.start.sub||'현재 위치')}</span><span class="na">→</span><i class="nd"></i><span class="nt">${esc(S.dest?S.dest.name:'')}</span></div><div class="nturn"><div class="arr" id="narr">${ic('up',34,'#0878D1',ni.rot)}</div><div class="ntx"><span id="ntext">${ni.text}</span><b id="ndist">${ni.m}m</b></div></div></div>`;
    h+=`<div class="nfabs"><button class="fab" data-act="navFab" data-v="layers" aria-label="지도 종류">${ic('layers',22,'#151515')}</button><button class="fab" data-act="navFab" data-v="star" aria-label="저장">${ic('star',22,'#0878D1')}</button><button class="fab" data-act="voice" aria-label="음성 안내">${S.voice===false?'🔇':'🔊'}</button></div>`;
    h+=`<div class="nsheet"><div class="grab"><i></i></div><div class="big" id="nrem">${ni.rem}분<small id="neta">${ni.eta} 도착 · ${ni.km}km</small></div><div class="rw"><button class="btn b2" data-act="alt">다른 길로</button><button class="btn b3" data-act="skip">도착했어</button><button class="btn b3" data-act="endNav" style="color:var(--r)">안내 종료</button></div></div>`}
  if(sc==='my')h+=myHTML();
@@ -6690,7 +6687,6 @@ function render({focusSearch=true,revealRoute=false}={}){
 
  renderChat();drawMap();bindDrag();$('#sideDev').innerHTML=devHTML();if(S.screen==='chat'&&S.routes)ensureElev();
 }
-const warnHTML=()=>`<div class="nwarn"><b>⚠ 앞쪽은 보행 전용·미확인 구간이에요</b><br><span class="mini">밝기와 소음을 잘 몰라요. “다른 길로 갈래”라고 하면 다른 경로로 바꿔 드릴게요.</span></div>`;
 function devHTML(){const sam=S.persona==='minjun'?['조금 돌아가도 덜 꺾이는 길로','추가 시간은 2분까지만','더 조용한 길로']:['오늘은 조용한 길로 걷고 싶어','10분까지는 돌아가도 돼','밝은 길 위주로'];
  return `<h1 style="font-size:19px;margin:0 0 2px">MY WAY 프로토타입</h1><p class="s">자연어로 대화하며 길을 고르는 지도 앱 · 실제 지도와 도보 경로</p>
  <h2>시나리오</h2><div class="seg">${[['minjun','김민준'],['sujin','이수진']].map(([k,n])=>`<button class="${S.persona===k?'on':''}" data-act="persona" data-v="${k}">${n}</button>`).join('')}</div><p class="s" style="margin:8px 0 0">${PERSONA[S.persona].desc}</p>
@@ -8471,8 +8467,7 @@ let navLive=false,navIdx=0,navOff=0,navSeen=false,navWd=0,wl=null;
 function navPaint(r,ni,raw){const ll=raw||ni.ll;if(navMarker)navMarker.setLatLng(ll);cue(ni);
  const sz=map.getSize(),pt=map.project(ll,18).subtract([0,sz.y*.14]);map.setView(map.unproject(pt,18),18,{animate:false});
  const nd=$('#ndist');if(nd){nd.textContent=ni.m+'m';$('#ntext').textContent=ni.text;$('#narr').innerHTML=ic('up',34,'#0878D1',ni.rot);
-  $('#nrem').firstChild.nodeValue=ni.rem+'분';$('#neta').textContent=`${ni.eta} 도착 · ${ni.km}km`;
-  const w=$('#nwarn'),has=!!w.firstChild;if(ni.warn&&!has)w.innerHTML=warnHTML();if(!ni.warn&&has)w.innerHTML=''}}
+  $('#nrem').firstChild.nodeValue=ni.rem+'분';$('#neta').textContent=`${ni.eta} 도착 · ${ni.km}km`}}
 function startNav(){const r=route(S.chosen);if(!r||!map)return;
  if(!navigator.geolocation){startNavSim();return}
  stopNav();
