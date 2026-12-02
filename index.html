@@ -668,7 +668,17 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rbar button,.rbar .gray,.rbar .go{height:38px!important;min-height:38px!important;font-size:var(--ui-action)!important;position:relative}
 .rbar button::after{content:"";position:absolute;left:0;right:0;top:-5px;bottom:-5px}
 .rbar .go svg{width:18px;height:18px}
-.rcards{padding:2px 18px 10px!important;scroll-padding:0 18px}
+.rcards{
+ --route-card-gap:8px;--route-end-card-width:66%;
+ gap:var(--route-card-gap)!important;
+ padding:2px 18px 10px!important;scroll-padding:0 18px;
+}
+.rcards:has(>.rcd:last-child .rcd-stats){--route-end-card-width:82%}
+.rcards:has(>.rcd[data-act="selRoute"] + .rcd)::after{
+ content:"";flex:0 0 calc(100% - var(--route-end-card-width) - var(--route-card-gap));
+ pointer-events:none;
+}
+.rcd[data-act="selRoute"]{cursor:pointer}
 
 /* 경로 위 강조 칩 · GPT 연결 */
 .lg-ovs{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px}
@@ -6568,7 +6578,40 @@ function animateScreenContent(ui,sc,changed,oldScrim){
   setTimeout(()=>oldScrim.remove(),170)
  }
 }
-function render({focusSearch=true}={}){
+function syncRouteCards(cards,previous,reveal,motion){
+ if(!cards||!S.routes)return;
+ cards.routeSet=S.routes;
+ cards.routeSelection=S.sel;
+ const selected=cards.querySelector('.rcd.on[data-id]');
+ const align=selected&&(!previous||reveal||previous.revealing||previous.selection!==S.sel);
+ const smooth=Boolean(align&&motion&&previous);
+ if(smooth)cards.style.scrollSnapType='none';
+ if(previous)cards.scrollLeft=previous.offset;
+ if(!align)return;
+
+ const start=selected.offsetLeft-cards.firstElementChild.offsetLeft;
+ const left=Math.max(0,Math.min(start,cards.scrollWidth-cards.clientWidth));
+ const restoreSnap=()=>{
+  cards.revealingRoute=false;
+  cards.style.removeProperty('scroll-snap-type');
+ };
+ if(Math.abs(left-cards.scrollLeft)<1){
+  if(smooth)restoreSnap();
+  return
+ }
+ if(smooth){
+  cards.revealingRoute=true;
+  const userScroll=()=>{cards.revealingRoute=false};
+  cards.addEventListener('pointerdown',userScroll,{once:true,passive:true});
+  cards.addEventListener('wheel',userScroll,{once:true,passive:true});
+  cards.addEventListener('scrollend',()=>{
+   if(!cards.revealingRoute||Math.abs(cards.scrollLeft-left)<2)restoreSnap()
+  });
+  setTimeout(restoreSnap,650);
+ }
+ cards.scrollTo({left,behavior:smooth?'smooth':'instant'});
+}
+function render({focusSearch=true,revealRoute=false}={}){
  const sc=S.screen,ui=$('#ui');
  if(sc==='splash'&&!framePreview&&ui.querySelector('.way-intro'))return;
  if(sc==='onb'&&!framePreview){
@@ -6599,7 +6642,9 @@ function render({focusSearch=true}={}){
  h+=overlayHTML();
  if(S.devOpen)h+=`<div class="scrim" data-act="devClose"><div class="msheet dev"><div class="grab"><i></i></div>${devHTML()}<button class="rs" data-act="devClose">닫기</button></div></div>`;
  const previousCards=ui.querySelector('#rsheet .rcards');
- const cardOffset=previousCards?.routeSet===S.routes?previousCards?.scrollLeft:0;
+ const cardState=previousCards&&previousCards.routeSet===S.routes?{
+  offset:previousCards.scrollLeft,selection:previousCards.routeSelection,revealing:previousCards.revealingRoute
+ }:null;
  const previousTab=ui.querySelector('.tab-indicator');
  const motion=!framePreview&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const lastScreen=S.renderedTabScreen;
@@ -6627,7 +6672,7 @@ function render({focusSearch=true}={}){
  if(sc==='onb')updateOnboarding(ui.querySelector('.way-onb'),S.onb||0);
  bindLocationPosition(ui);
  const cards=ui.querySelector('#rsheet .rcards');
- if(cards&&S.routes){cards.routeSet=S.routes;if(cardOffset)cards.scrollLeft=cardOffset}
+ syncRouteCards(cards,cardState,revealRoute,motion);
  if(sc==='home'){
   ui.querySelector('.rh-map').prepend(mapElement);
   const home=ui.querySelector('.rh-scroll'),background=home.querySelector('.rh-places-bg');
@@ -6654,7 +6699,7 @@ function devHTML(){const sam=S.persona==='minjun'?['조금 돌아가도 덜 꺾�
  <button class="rs" data-act="reset">처음으로 되돌리기</button>`}
 
 /* ===================== 이동·흐름 ===================== */
-function fitView(animate=true){
+function fitView(animate=true,selectedRoute){
  if(!map)return;map.invalidateSize();const sc=S.screen,opt={animate,duration:.45,maxZoom:17.5};
  const hs=($('#hsheet')||$('#rsheet')),bottom=(hs?hs.offsetHeight:sheetPx(Math.min(S.snap,1)))+14;
  if(sc==='home'){map.setView(ME?.ll||S.start.ll,16,{animate:false});return}
@@ -6666,7 +6711,11 @@ function fitView(animate=true){
  }
  if(sc==='chat'&&!S.dest){const p=S.start.ll,d=.0035;map.fitBounds([[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]],{...opt,paddingTopLeft:[10,150],paddingBottomRight:[10,bottom],maxZoom:16});return}
  if(sc==='place'&&S.place){const ps=$('#psheet');map.fitBounds([S.start.ll,S.place.ll],{...opt,paddingTopLeft:[40,120],paddingBottomRight:[40,(ps?ps.offsetHeight:260)+24]});return}
- if(sc==='chat'||sc==='arrive'){const pts=sc==='chat'?(S.routes?S.routes.flatMap(r=>r.coords):[S.start.ll,S.dest.ll]):(S.routes&&route(S.chosen)?route(S.chosen).coords:[S.start.ll,S.dest.ll]);map.fitBounds(pts,{...opt,paddingTopLeft:[24,sc==='chat'?150:120],paddingBottomRight:[24,bottom]})}
+ if(sc==='chat'||sc==='arrive'){
+  const coords=sc==='chat'?(selectedRoute?.coords||S.routes?.flatMap(r=>r.coords)):route(S.chosen)?.coords;
+  const pts=coords||[S.start.ll,S.dest.ll];
+  map.fitBounds(pts,{...opt,paddingTopLeft:[24,sc==='chat'?150:120],paddingBottomRight:[24,bottom]})
+ }
 }
 function go(sc,opts={}){
  const view=opts.keepMapView&&map?{center:map.getCenter(),zoom:map.getZoom()}:null;
@@ -6971,7 +7020,17 @@ document.addEventListener('click',async e=>{
   case 'pickDest':{const d={name:el.dataset.n,ll:[+el.dataset.lat,+el.dataset.lng]};if(hav(d.ll,S.start.ll)<80){toast('출발지와 너무 가까워요');break}
    S.dest=d;S.destText=d.name;S.routes=null;S.sel=null;S.step='input';go('home');break}
   case 'tab':{if(v==='home')go('home');else if(v==='map'){if(S.screen!=='map')go('map',{keepMapView:true})}else if(v==='my')openMy();else if(v==='saved'){if(S.screen!=='saved'){S.savedBackTo=S.screen;changeSavedScreen('saved')}}else if(v==='go'){if(S.dest&&S.routes)go('chat');else{S.q='';S.sres=null;go('search')}}break}
-  case 'selRoute':{if(e.target.closest('.btn'))break;S.sel=el.dataset.id;S.userSel=true;if(S.screen==='chat'){render();fitView()}else{renderChat(false);drawMap();fitView()}break}
+  case 'selRoute':{
+   if(e.target.closest('.btn'))break;
+   const selected=route(el.dataset.id);
+   if(!selected)break;
+   S.sel=selected.id;S.userSel=true;
+   if(S.screen==='chat'){
+    render({revealRoute:true});
+    fitView(!matchMedia('(prefers-reduced-motion: reduce)').matches,selected);
+   }else{renderChat(false);drawMap();fitView()}
+   break
+  }
   case 'alt':{const ids=S.routes.map(r=>r.id);S.chosen=ids[(ids.indexOf(S.chosen)+1)%ids.length];S.prog=0;toast(route(S.chosen).name+'(으)로 바꿨어요');go('nav');break}
   case 'skip':S.prog=1;go('arrive');break;
   case 'endNav':go('chat');break;
