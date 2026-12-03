@@ -5081,6 +5081,8 @@ button.rh-logo:focus-visible{outline:2px solid var(--b);outline-offset:3px}
 @keyframes scrim-enter{from{opacity:0}to{opacity:1}}
 @keyframes scrim-exit{to{opacity:0}}
 </style>
+<!-- Google Cloud에서 웹사이트와 API를 제한한 Maps 브라우저 키를 content에 입력합니다. -->
+<meta name="google-maps-browser-key" content="AIzaSyAXPm-90kT2kjGgYknYbCZOKqUwpElWi1U">
 </head>
 <body>
 <div class="stage">
@@ -5148,7 +5150,7 @@ const PERSONA={
 const MOODS={fast:['⚡ 빠르게','최단 시간 우선'],quiet:['🌿 조용하게','차량·소음 적은 길'],slow:['🚶 여유 있게','조금 더 걸어도 OK'],with:['👥 동행 중','큰길·밝은 길 우선']};
 const NOTES={
  home:['실제 지도(OpenStreetMap) 위에서 시작','‘오늘의 기준’ 카드(수진 ①) 또는 검색창으로 시작'],
- search:['실제 장소 검색(Nominatim)','대전 안의 장소를 입력해 보세요'],
+ search:['장소 이름이나 주소로 검색','대전 안의 장소를 입력해 보세요'],
  setup:['<b>개선 기회(민준 ①)</b>: 원하는 조건을 입력·선택','AI는 문장을 조건으로 바꿔요(키워드 흉내)'],
  results:['<b>핵심 화면</b>: 실제 도보 경로 후보와 ‘얻는 것 / 감수할 것’','꺾임·거리는 경로에서 계산, 큰길 비중은 OSM 도로 등급, 밝기·소음은 그에 따른 추정','카드를 누르면 지도 경로가 강조됨'],
  detail:['<b>선택 이유 확인(민준 ⑤)</b>','이름 없는 길 등 정보 부족 구간을 구분(수진 ③)'],
@@ -5307,16 +5309,89 @@ async function loadRoadData(rs){
 
 /* ===================== 지도 (Leaflet) ===================== */
 const pinHTML=(l,saved=false)=>`<div class="dpin"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 1C8.7 1 2 7.6 2 15.8 2 27 17 43 17 43s15-16 15-27.2C32 7.6 25.3 1 17 1z" fill="${saved?'var(--y)':'var(--r)'}" stroke="#fff" stroke-width="2.5"/>${saved?`<path d="${IC.star}" fill="var(--t)" transform="translate(8 7) scale(.75)"/>`:'<circle cx="17" cy="16" r="6" fill="#fff"/>'}</svg><span>${esc(l)}</span></div>`;
-function initMap(){
+const mapsBrowserKey=document.querySelector('meta[name="google-maps-browser-key"]').content.trim();
+let googlePlacesEnabled=false;
+async function loadGoogleMaps(){
+ if(!mapsBrowserKey)return;
+ await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  const timer=setTimeout(()=>reject(new Error('Google Maps 응답 시간 초과')),12000);
+  window.mywayMapsReady=()=>{clearTimeout(timer);resolve()};
+  script.onerror=()=>{clearTimeout(timer);reject(new Error('Google Maps 연결 실패'))};
+  script.src='https://maps.googleapis.com/maps/api/js?'+new URLSearchParams({
+   key:mapsBrowserKey,loading:'async',language:'ko',region:'KR',callback:'mywayMapsReady'
+  });
+  document.head.appendChild(script);
+ });
+}
+async function createGoogleTileSession(){
+ const response=await fetch('https://tile.googleapis.com/v1/createSession?'+new URLSearchParams({key:mapsBrowserKey}),{
+  method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(8000),
+  body:JSON.stringify({mapType:'roadmap',language:'ko-KR',region:'KR'})
+ });
+ if(!response.ok)throw Error('Google 지도 타일 세션 요청 실패 ('+response.status+')');
+ return response.json();
+}
+function mountGoogleTiles(session){
+ const endpoint='https://tile.googleapis.com';
+ const params=()=>new URLSearchParams({session:session.session,key:mapsBrowserKey});
+ const tileUrl=()=>endpoint+'/v1/2dtiles/{z}/{x}/{y}?'+params();
+ const layer=L.tileLayer(tileUrl(),{
+  maxZoom:20,maxNativeZoom:20,
+  attribution:'<span translate="no" style="font:500 12px Roboto,Arial,sans-serif;color:#1f1f1f">Google Maps</span>'
+ }).addTo(map);
+ const attribution=map.attributionControl;
+ let copyright='',pending,renewing;
+ async function updateViewport(){
+  pending?.abort();
+  const request=new AbortController();pending=request;
+  try{
+   if(Number(session.expiry)*1000<Date.now()+60000){
+    renewing??=createGoogleTileSession().finally(()=>{renewing=null});
+    const fresh=await renewing;
+    if(request.signal.aborted)return;
+    session=fresh;layer.setUrl(tileUrl());
+   }
+   const bounds=map.getBounds(),query=params();
+   const wrap=lng=>((lng+180)%360+360)%360-180;
+   for(const [name,value] of Object.entries({zoom:Math.round(map.getZoom()),
+    north:Math.min(85.05113,bounds.getNorth()),south:Math.max(-85.05113,bounds.getSouth()),
+    west:wrap(bounds.getWest()),east:wrap(bounds.getEast())}))query.set(name,value);
+   const response=await fetch(endpoint+'/tile/v1/viewport?'+query,{signal:request.signal});
+   if(!response.ok)return;
+   const info=await response.json();
+   if(request.signal.aborted)return;
+   const next=esc(info.copyright||'');
+   if(next!==copyright){
+    if(copyright)attribution.removeAttribution(copyright);
+    if(next)attribution.addAttribution(next);
+    copyright=next;
+   }
+   const limits=(info.maxZoomRects||[]).map(rect=>rect.maxZoom).filter(Number.isFinite);
+   if(limits.length)layer.options.maxNativeZoom=Math.min(20,Math.max(...limits));
+  }catch(error){if(!request.signal.aborted)console.warn('Google 지도 출처 정보를 갱신하지 못했습니다.')}
+ }
+ map.on('moveend',updateViewport);updateViewport();
+}
+async function initMap(){
  if(!window.L){$('#map').innerHTML='<div style="padding:90px 24px;text-align:center;color:#666">지도를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>';return false}
  map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,tap:true}).setView(START.ll,15.5);
- L.control.attribution({position:'bottomright',prefix:false}).addTo(map);
+ map.attributionControl=L.control.attribution({position:'bottomright',prefix:false}).addTo(map);
+ let tiles;
+ if(mapsBrowserKey){
+  try{tiles=await createGoogleTileSession()}catch(error){console.warn(error.message)}
+ }
+ if(tiles){
+  mountGoogleTiles(tiles);
+  googlePlacesEnabled=!!window.google?.maps?.importLibrary;
+ }else{
  const localFile=location.protocol==='file:';
  const tileUrl=localFile?'https://tile.openstreetmap.de/{z}/{x}/{y}.png':'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
  L.tileLayer(tileUrl,{
   maxZoom:20,maxNativeZoom:localFile?18:19,
   attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
  }).addTo(map);
+ }
  const surroundings=map.createPane('candidateSurroundings');surroundings.style.zIndex=390;surroundings.style.pointerEvents='none';
  routeLayer=L.layerGroup().addTo(map);lampLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);
  map.on('click',chooseMapPlace);return true}
@@ -5390,7 +5465,7 @@ SCREENS.length=0;SCREENS.push(['home','홈'],['map','지도'],['search','장소 
 Object.keys(NOTES).forEach(k=>delete NOTES[k]);
 Object.assign(NOTES,{
  home:['<b>버튼이 아니라 말로</b>: 어디로, 어떤 길로 갈지 문장으로 말해요','‘조금 돌아가도 괜찮아’ 같은 표현도 알아들어요(키워드 규칙 · 시연용)'],
- search:['지도 앱처럼 장소를 직접 검색할 수도 있어요','실제 장소 검색(Nominatim)'],
+ search:['지도 앱처럼 장소를 직접 검색할 수도 있어요','장소 이름이나 주소로 검색'],
  chat:['<b>핵심</b>: 후보를 문장으로 설명해요(얻는 것 / 감수할 것)','“더 조용한 길은 없어?”, “왜 이 길이야?”, “10분까지는 돌아가도 돼”처럼 이어서 말해 보세요','AI는 근거와 한계(추정)를 말로 밝혀요'],
  nav:['실제 경로의 회전 안내','보행 전용·미확인 구간 진입 전에 말로 알려줘요'],
  arrive:['느낀 점을 자유롭게 말하면 다음 선택에 반영해요'],
@@ -5639,8 +5714,7 @@ function findDest(t){
 async function geoFrom(t){
  const m=t.match(/^\s*(?:저기\s*|그럼\s*)?([가-힣A-Za-z0-9 ]{2,18}?)\s*(?:까지|으로|로|에)\s*(?:가|걸어|갈|걷|좀)/);
  if(!m)return null;const q=m[1].trim();if(!q||DIRECTIONS.some(row=>row[3].test(q)||row[4].test(q))||/(길|쪽|곳)$/.test(q))return null;
- try{const r=await fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q+' 대전')+'&format=jsonv2&countrycodes=kr&accept-language=ko&limit=1&viewbox=127.25,36.5,127.5,36.2');const d=await r.json();
-  if(d.length)return{name:d[0].name||q,ll:[+d[0].lat,+d[0].lon]}}catch(e){}return null}
+ return geocode(q)}
 
 /* ---------- 대화 ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -6033,11 +6107,28 @@ const dlItem=(p,i,k)=>`<button class="dl-i" data-act="pickSug" data-k="${k}" dat
 const recentHTML=()=>{const rc=LS.get(K('recent'),[]);return rc.length?'<div class="dl-h">최근 목적지</div>'+rc.map((p,i)=>dlItem(p,i,'r')).join(''):''};
 const nomUrl=(q,n)=>{const v=S.start.ll,vb=[v[1]-.4,v[0]+.3,v[1]+.4,v[0]-.3].join(',');return 'https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=jsonv2&countrycodes=kr&accept-language=ko&limit='+n+'&viewbox='+vb+'&bounded=0'};
 const nomMap=d=>d.map(x=>{const p=x.display_name.split(', ');return{name:x.name||p[0],sub:p.slice(1,4).join(' · '),ll:[+x.lat,+x.lon]}});
-async function geocode(q){try{const r=await fetch(nomUrl(q,1));const d=nomMap(await r.json());return d[0]||null}catch(e){return null}}
+async function searchRemotePlaces(q,limit){
+ if(!googlePlacesEnabled){
+  const response=await fetch(nomUrl(q,limit));
+  if(!response.ok)throw Error('장소 검색 실패');
+  return nomMap(await response.json());
+ }
+ const {Place}=await google.maps.importLibrary('places');
+ const [lat,lng]=S.start.ll;
+ const {places}=await Place.searchByText({
+  textQuery:q,fields:['displayName','formattedAddress','location'],maxResultCount:limit,
+  language:'ko',region:'kr',locationBias:{north:lat+0.18,south:lat-0.18,east:lng+0.22,west:lng-0.22}
+ });
+ return places.filter(place=>place.location).map(place=>({
+  name:place.displayName,sub:[place.formattedAddress,'Google Maps'].filter(Boolean).join(' · '),
+  ll:[place.location.lat(),place.location.lng()]
+ }));
+}
+async function geocode(q){try{return (await searchRemotePlaces(q,1))[0]||null}catch(e){return null}}
 async function destSuggest(q){const box=$('#dl');if(!box)return;
  if(!q.trim()){box.innerHTML=recentHTML();return}
  box.innerHTML='<div class="dl-i mini">검색 중…</div>';
- try{const r=await fetch(nomUrl(q,6));const d=nomMap(await r.json());if($('#dest')&&$('#dest').value!==q)return;S.sugList=d;
+ try{const d=await searchRemotePlaces(q,6);if($('#dest')&&$('#dest').value!==q)return;S.sugList=d;
   box.innerHTML=d.length?d.map((p,i)=>dlItem(p,i,'s')).join(''):'<div class="dl-i mini">결과가 없어요. 다른 이름으로 검색해 보세요</div>'}
  catch(e){box.innerHTML='<div class="dl-i mini">검색에 실패했어요. 인터넷 연결을 확인해 주세요</div>'}}
 let dtm=0;
@@ -6502,7 +6593,7 @@ function myPreferencesHTML(){
 }
 function myDataHTML(){
  const rows=[
-  ['지도·경로·장소 검색','OpenStreetMap'],
+  ['지도·장소 검색',googlePlacesEnabled?'Google Maps':'OpenStreetMap'],['경로 데이터','OpenStreetMap'],
   ['보안등 위치','유성구청 공개데이터'],
   ['동별 보안등·CCTV·비상벨','공공데이터포털 · 유성구'],
   ['날씨','Open-Meteo']
@@ -6758,8 +6849,7 @@ async function placeCandidates(q){
   const matches=localPlaces(name);
   if(matches.length)return matches;
  }
- const res=await fetch(nomUrl(q,8));if(!res.ok)throw Error('place search');
- return nomMap(await res.json())
+ return searchRemotePlaces(q,8)
 }
 function nearestToiletPlace(ll){
  if(!ll||!oursIn(ll))return null;
@@ -8354,7 +8444,7 @@ let _pfT=0;
 document.addEventListener('input',e=>{const id=e.target.id;if(!S.prof)return;
  if(id==='pf-name'){S.prof.name=e.target.value;const b=$('#pf-save');if(b)b.disabled=!e.target.value.trim()}
  else if(id==='pf-home'||id==='pf-work'){const k=id==='pf-home'?'home':'work',q=e.target.value;S.prof[k]=null;clearTimeout(_pfT);const sg=$('#pf-sg-'+k);if(!q.trim()){if(sg)sg.innerHTML='';return}
-  _pfT=setTimeout(async()=>{if(sg)sg.innerHTML='<div class="pf-op mini">검색 중…</div>';try{const r=await fetch(nomUrl(q,5)),d=nomMap(await r.json());if(S.screen!=='who'||!e.target.isConnected||e.target.value!==q)return;(S._pfSug=S._pfSug||{})[k]=d;
+  _pfT=setTimeout(async()=>{if(sg)sg.innerHTML='<div class="pf-op mini">검색 중…</div>';try{const d=await searchRemotePlaces(q,5);if(S.screen!=='who'||!e.target.isConnected||e.target.value!==q)return;(S._pfSug=S._pfSug||{})[k]=d;
    if(sg)sg.innerHTML=d.length?d.map((o,i)=>`<button class="pf-op" data-act="pfPick" data-k="${k}" data-i="${i}">${esc(o.name)}<small>${esc(o.sub)}</small></button>`).join(''):'<div class="pf-op mini">결과가 없어요. 다른 이름으로 검색해 보세요</div>'}catch(_){if(sg)sg.innerHTML='<div class="pf-op mini">검색에 실패했어요. 인터넷 연결을 확인해 주세요</div>'}},350)}});
 async function pfSave(){const p=S.prof,returnPage=S.profileReturn;if(!p||!p.name.trim())return;p.name=p.name.trim();toast('저장하는 중…');
  for(const k of ['home','work']){const v=(($('#pf-'+k)||{}).value||'').trim();if(!p[k]&&v){const g=await geocode(v);if(g)p[k]={name:v,sub:g.sub,ll:g.ll}}}
@@ -8601,7 +8691,8 @@ if(framePreview){
  }catch(error){parent.postMessage({type:'myway-frames-error',message:String(error.message)},'*')}
 })();
 }else{
- const mapOK=initMap();try{initOursLayers()}catch(e){console.warn("layers",e)}try{initLive()}catch(e){console.warn('live',e)}
+ try{await loadGoogleMaps()}catch(error){console.warn(error.message)}
+ const mapOK=await initMap();try{initOursLayers()}catch(e){console.warn("layers",e)}try{initLive()}catch(e){console.warn('live',e)}
  S.screen='splash';render();if(mapOK)fitView(false);
  loadEnv();
  setTimeout(()=>{
