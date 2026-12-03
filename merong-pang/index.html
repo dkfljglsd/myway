@@ -268,6 +268,9 @@ button,.modeBtn{border-radius:8px}
 button:focus-visible,summary:focus-visible{outline:2px solid #b86048;outline-offset:2px}
 @media(max-width:520px){#stage{padding:6px;gap:6px;border-radius:12px}canvas,.overlay,#hud{border-radius:7px}.menu-card{border-radius:12px}}
 
+/* 통째로 확대·축소되는 게임 틀 */
+#stage{flex:none;transform-origin:center center}
+body{padding-top:0;padding-bottom:0;gap:0}
 /* 조용한 단색 바깥 배경 */
 body{background:#e3ead6}
 body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -591,21 +594,27 @@ function onNewWave() {
 // ===== 화면 크기 맞추기 =====
 let viewScale = 1;
 function resize() {
-  // 좌우 여백과 폰의 안전 영역(노치 등)을 뺀 실제 공간에 맞춤
+  // 게임 전체(점수판 + 호수)를 고정된 설계 크기로 짜 두고, 화면에 맞춰 통째로 확대·축소한다.
+  // → 노트북·폰 등 화면 비율이 달라도 요소끼리의 비례가 깨지지 않는다.
+  const stage = $('stage');
+  const D = window.matchMedia('(max-width: 520px)').matches ? 380 : 560;   // 호수 한 변 (설계 기준)
+  canvas.style.width = D + 'px';
+  canvas.style.height = D + 'px';
+  hud.style.width = D + 'px';
+  stage.style.transform = 'none';
   const cs = getComputedStyle(document.body);
-  const availW = document.body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 32;
-  const availH = document.body.clientHeight - hud.offsetHeight - 84;
-  const avail = Math.min(availW, availH);
-  const size = Math.max(180, Math.min(avail, 800));
+  const availW = document.body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = document.body.clientHeight - 32;
+  const k = Math.max(0.3, Math.min(availW / stage.offsetWidth, availH / stage.offsetHeight, 1.5));
+  stage.style.transform = `scale(${k})`;
   const dpr = window.devicePixelRatio || 1;
-  canvas.style.width = size + 'px';
-  canvas.style.height = size + 'px';
-  canvas.width = Math.round(size * dpr);
-  canvas.height = Math.round(size * dpr);
+  canvas.width = Math.round(D * k * dpr);
+  canvas.height = Math.round(D * k * dpr);
   viewScale = canvas.width / W;
-  hud.style.width = size + 'px';
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
 // ===== 입력 =====
 function aimAt(clientX, clientY) {
