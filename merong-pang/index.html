@@ -917,7 +917,7 @@ async function showMyRank(m) {
     const top = await lbTop(m);
     if (state !== 'over' || mode !== m || score !== sc) return;
     const rank = top.filter(r => Number(r.score) > sc).length + 1;
-    $('goRankMsg').textContent = rank > 100 ? '이번 판 100위 밖' : `이번 판 ${rank}위`;
+    $('goRankMsg').textContent = rank > 100 ? '100위 밖' : `${rank}위`;
   } catch (e) {}
 }
 // 닉네임에 쓸 수 없는 문자를 빼고 12자로 자른다
