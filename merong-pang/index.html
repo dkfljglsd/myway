@@ -930,7 +930,7 @@ async function nameTaken(name) {
   const rows = await lbFetch(`scores?select=name&name=eq.${encodeURIComponent(name)}&limit=1`);
   return rows.length > 0;
 }
-// 게임 오버 화면의 [등록]: 적은 닉네임으로 내 최고 점수를 올린다 (비워 두면 user 번호가 자동으로 붙는다)
+// 게임 오버 화면의 [등록]: 적은 닉네임으로 이번 판 점수를 올린다 (비워 두면 user 번호가 자동으로 붙는다)
 async function registerScore() {
   const input = $('goName'), name = cleanName(input.value), m = mode, msg = $('goRankMsg');
   input.blur();
@@ -943,10 +943,13 @@ async function registerScore() {
         return;
       }
       store.set('merongPangName', name);
-      store.set('merongPangSent_original', '0');
-      store.set('merongPangSent_arcade', '0');
     }
-    await Promise.all([lbSync('original'), lbSync('arcade')]);
+    // 이전 최고 기록이 아니라 방금 끝난 판의 점수만 올린다
+    const sc = score, who = await ensureName();
+    if (sc > 0) {
+      await lbFetch('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name: who, mode: m, score: sc }) });
+      if (sc > getSent(m)) store.set('merongPangSent_' + m, String(sc));
+    }
     $('goNameRow').hidden = true;
     msg.textContent = '';
     await showMyRank(m);
