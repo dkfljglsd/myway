@@ -294,11 +294,35 @@ i[data-ic]{font-style:normal;display:inline-flex}
 #titleScreen h2{font-size:34px}
 #titleScreen .modes{gap:8px;margin:6px 0 0;align-items:center}
 #titleScreen .modeBtn{width:270px;max-width:100%}
-.help:not([open]) .helpBody{display:none}
+[hidden]{display:none!important}
+.miniRow{display:flex;gap:8px;justify-content:center;margin-top:2px}
+.miniBtn{width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#f3d894;color:#8a6a3a;font-size:16px;line-height:1}
+.miniBtn:hover{background:#f7e2ab}
+button.sm{padding:7px 12px;font-size:14px}
+/* 랭킹 */
+#rankScreen{background:#a4ceb7cc;z-index:2}
+#rankScreen .menu-card,#gameOverScreen .menu-card,#pauseScreen .menu-card{width:min(100%,300px);padding:16px 18px 14px;gap:8px}
+#rankScreen h2{font-size:30px}
+.tabs{display:flex;gap:6px;width:100%}
+.tabs .tab{flex:1;background:#f3d894;color:#8a6a3a}
+.tabs .tab.on{background:#9cc56d;color:#35502a}
+.tabs .tab.on[data-rmode="arcade"]{background:#f2b25c;color:#73491f}
+.rank{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:3px}
+.rank li{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:#fff8dc;font-size:14px;color:#6e5334}
+.rank li.me{background:#f3d894}
+.rank .n{width:1.5em;text-align:center;color:#b86048}
+.rank .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .sc{font-variant-numeric:tabular-nums}
+#rankMsg,#goRankMsg{font-size:13px;color:#8a7350;min-height:0}
+#rankMsg:empty,#goRankMsg:empty{display:none}
+#goRankMsg{font-size:16px;color:#b86048}
+.nameRow{display:flex;gap:6px;width:100%}
+.nameRow input{flex:1;min-width:0;width:0;border:0;border-radius:8px;background:#fff8dc;color:#5d593e;padding:7px 10px;font:inherit;font-size:16px;outline:none}
+.nameRow input:focus{box-shadow:0 0 0 2px #e9c878}
+.nameRow input::placeholder{color:#b9a67e}
 #titleScreen .modeBtn{padding:10px 10px}
 #titleScreen .modeBtn .mname{font-size:19px}
 #titleScreen .modeBtn .mbest{font-size:12px;right:12px}
-#titleScreen .help summary{width:28px;height:28px;line-height:28px;font-size:16px}
 #titleScreen .helpBody{margin-top:8px;padding:8px 10px;font-size:12.5px;line-height:1.6}
 #titleScreen .helpBody .keys{font-size:11px}
 .helpBody .oneline{white-space:nowrap}
@@ -348,13 +372,15 @@ i[data-ic]{font-style:normal;display:inline-flex}
         <span class="mbest"><i data-ic="crown"></i><b id="bestArcade">0</b></span>
       </button>
     </div>
-    <details class="help"><summary title="놀이 방법">?</summary>
-      <div class="helpBody">
-        <div class="oneline">누르면 <b>먹기</b> · 또 누르면 <b>뱉기</b> · 같은 색에 맞히면 <b>팡!</b></div>
-        <div class="balls"><span><i class="dot rainbow"></i>아무 색</span><span><i class="dot bomb"></i>폭발</span><span><i class="dot flame"></i>불 뿜기</span></div>
-        <div class="keys">스페이스 발사 · P 정지 · M 소리</div>
-      </div>
-    </details>
+    <div class="miniRow">
+      <button id="rankBtn" class="miniBtn" title="랭킹"><i data-ic="crown"></i></button>
+      <button id="helpBtn" class="miniBtn" title="놀이 방법">?</button>
+    </div>
+    <div class="helpBody" id="helpBody" hidden>
+      <div class="oneline">누르면 <b>먹기</b> · 또 누르면 <b>뱉기</b> · 같은 색에 맞히면 <b>팡!</b></div>
+      <div class="balls"><span><i class="dot rainbow"></i>아무 색</span><span><i class="dot bomb"></i>폭발</span><span><i class="dot flame"></i>불 뿜기</span></div>
+      <div class="keys">스페이스 발사 · P 정지 · M 소리</div>
+    </div>
     </div>
   </div>
 
@@ -375,10 +401,33 @@ i[data-ic]{font-style:normal;display:inline-flex}
     <div class="big" id="finalScore">0</div>
     <p id="finalDetail"></p>
     <div class="record" id="newRecord" style="display:none"><i data-ic="crown"></i> 신기록!</div>
+    <div class="nameRow" id="goNameRow" hidden>
+      <input id="goName" type="text" maxlength="12" placeholder="닉네임" autocomplete="off" enterkeyhint="done">
+      <button id="goSave" class="sm">등록</button>
+    </div>
+    <p id="goRankMsg"></p>
     <div class="btnRow">
       <button id="retryBtn">다시</button>
       <button id="menuBtn" class="sub">메뉴</button>
     </div>
+    <button id="goRankBtn" class="miniBtn" title="랭킹"><i data-ic="crown"></i></button>
+    </div>
+  </div>
+
+  <div id="rankScreen" class="overlay">
+    <div class="menu-card">
+    <h2>랭킹</h2>
+    <div class="tabs">
+      <button class="sm tab" data-rmode="original">오리지널</button>
+      <button class="sm tab" data-rmode="arcade">아케이드</button>
+    </div>
+    <ol id="rankList" class="rank"></ol>
+    <p id="rankMsg"></p>
+    <div class="nameRow">
+      <input id="nameInput" type="text" maxlength="12" placeholder="닉네임" autocomplete="off" enterkeyhint="done">
+      <button id="nameSave" class="sm">저장</button>
+    </div>
+    <button id="rankClose" class="sub sm">닫기</button>
     </div>
   </div>
 </div>
@@ -512,6 +561,7 @@ function startGame(m) {
   if (m) mode = m;
   resetGame();
   ensureAudio();
+  closeRank();
   titleScreen.classList.remove('show');
   gameOverScreen.classList.remove('show');
   pauseScreen.classList.remove('show');
@@ -523,6 +573,7 @@ function startGame(m) {
 
 function toTitle() {
   state = 'title';
+  closeRank();
   gameOverScreen.classList.remove('show');
   pauseScreen.classList.remove('show');
   titleScreen.classList.add('show');
@@ -561,6 +612,7 @@ function gameOver() {
     `${ICON.pop} ${popped} · ${ICON.combo} x${maxCombo} · ${ICON.time} ${Math.floor(elapsed / 60)}초`;
   $('newRecord').style.display = isRecord && score > 0 ? 'block' : 'none';
   updateHud();
+  lbAfterGame();
   setTimeout(() => { if (state === 'over') gameOverScreen.classList.add('show'); }, 600);
 }
 
@@ -646,6 +698,15 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  // 닉네임 입력 중에는 게임 단축키를 막는다
+  if (e.target && e.target.tagName === 'INPUT') {
+    if (e.code === 'Enter') { e.preventDefault(); (e.target.id === 'goName' ? $('goSave') : $('nameSave')).click(); }
+    return;
+  }
+  if (rankScreen.classList.contains('show')) {
+    if (e.code === 'Escape') closeRank();
+    return;
+  }
   const overShown = state === 'over' && gameOverScreen.classList.contains('show');
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
@@ -679,6 +740,105 @@ $('retryBtn').addEventListener('click', () => startGame());
 $('menuBtn').addEventListener('click', toTitle);
 $('resumeBtn').addEventListener('click', () => setPaused(false));
 $('pauseMenuBtn').addEventListener('click', toTitle);
+
+// ===== 온라인 랭킹 (Supabase) =====
+// key 에는 공개용(anon / publishable) 키만 넣는다. 비어 있으면 랭킹 기능은 꺼진 상태.
+const LB = { url: 'https://yxjdsevjulobppaxuiog.supabase.co', key: 'sb_publishable_DdwWjoRmNrSnZZaTuFJC7Q_3DGFwoGp' };
+const lbOn = () => Boolean(LB.url && LB.key);
+const store = {
+  get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const getName = () => store.get('merongPangName');
+const getSent = m => parseInt(store.get('merongPangSent_' + m) || '0', 10) || 0;
+const rankScreen = $('rankScreen');
+let rankMode = 'original';
+
+async function lbFetch(path, opts = {}) {
+  const headers = { apikey: LB.key, 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (LB.key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + LB.key;
+  const r = await fetch(`${LB.url}/rest/v1/${path}`, { ...opts, headers });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return opts.method === 'POST' ? null : r.json();
+}
+// 내 최고 점수가 아직 올라가지 않았으면 올린다
+async function lbSync(m) {
+  const name = getName(), best = bests[m];
+  if (!lbOn() || !name || best <= 0 || best <= getSent(m)) return false;
+  await lbFetch('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name, mode: m, score: best }) });
+  store.set('merongPangSent_' + m, String(best));
+  return true;
+}
+// 이름마다 가장 높은 점수 하나만 남긴 순위
+async function lbTop(m) {
+  const rows = await lbFetch(`scores?select=name,score&mode=eq.${m}&order=score.desc&limit=200`);
+  const seen = new Set(), out = [];
+  for (const r of rows) { if (!seen.has(r.name)) { seen.add(r.name); out.push(r); } }
+  return out;
+}
+async function renderRank(m) {
+  rankMode = m;
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.rmode === m));
+  const list = $('rankList'), msg = $('rankMsg');
+  list.textContent = '';
+  if (!lbOn()) { msg.textContent = '랭킹 준비 중'; return; }
+  msg.textContent = '불러오는 중…';
+  try {
+    const top = await lbTop(m);
+    if (rankMode !== m) return;
+    msg.textContent = top.length ? '' : '아직 기록이 없어요';
+    const me = getName();
+    top.slice(0, 10).forEach((r, i) => {
+      const li = document.createElement('li');
+      if (r.name === me) li.className = 'me';
+      [['n', i + 1], ['nm', r.name], ['sc', Number(r.score).toLocaleString()]].forEach(([c, v]) => {
+        const sp = document.createElement('span'); sp.className = c; sp.textContent = v; li.appendChild(sp);
+      });
+      list.appendChild(li);
+    });
+  } catch (e) {
+    if (rankMode === m) msg.textContent = '불러오지 못했어요';
+  }
+}
+function openRank(m) {
+  $('nameInput').value = getName();
+  rankScreen.classList.add('show');
+  renderRank(m || mode);
+}
+function closeRank() { rankScreen.classList.remove('show'); }
+async function saveName(input) {
+  const name = input.value.trim().slice(0, 12);
+  if (!name) { input.focus(); return false; }
+  store.set('merongPangName', name);
+  input.blur();
+  try { await Promise.all([lbSync('original'), lbSync('arcade')]); } catch (e) {}
+  return true;
+}
+async function showMyRank(m) {
+  const msg = $('goRankMsg');
+  if (!lbOn() || !getName()) return;
+  try {
+    await lbSync(m);
+    const i = (await lbTop(m)).findIndex(r => r.name === getName());
+    if (state === 'over' && mode === m && i >= 0) msg.textContent = `${i + 1}위`;
+  } catch (e) {}
+}
+function lbAfterGame() {
+  $('goRankMsg').textContent = '';
+  $('goRankBtn').hidden = !lbOn();
+  $('goNameRow').hidden = !lbOn() || Boolean(getName()) || bests[mode] <= 0;
+  showMyRank(mode);
+}
+$('rankBtn').addEventListener('click', () => openRank(mode));
+$('goRankBtn').addEventListener('click', () => openRank(mode));
+$('rankClose').addEventListener('click', closeRank);
+document.querySelectorAll('.tabs .tab').forEach(t => t.addEventListener('click', () => renderRank(t.dataset.rmode)));
+$('nameSave').addEventListener('click', async () => { if (await saveName($('nameInput'))) renderRank(rankMode); });
+$('goSave').addEventListener('click', async () => {
+  if (await saveName($('goName'))) { $('goNameRow').hidden = true; showMyRank(mode); }
+});
+$('helpBtn').addEventListener('click', () => { $('helpBody').hidden = !$('helpBody').hidden; });
+$('rankBtn').hidden = !lbOn();
 
 // 혀가 닿을 대상 찾기 — 조준선 위에서 가장 가까운 것
 // (다가오는 공, 지나가는 탄약 공, 방해 공. 금색 공은 혀로 못 먹음)
