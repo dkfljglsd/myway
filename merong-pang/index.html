@@ -909,28 +909,45 @@ function closeRank() {
 }
 // 아직 랭킹에 올라가지 않은 내 최고 점수가 있는가
 const lbPending = m => lbOn() && bests[m] > 0 && bests[m] > getSent(m);
+// 이번 판 점수가 랭킹에서 몇 위에 해당하는지 보여 준다
 async function showMyRank(m) {
-  if (!lbOn() || !getName()) return;
+  if (!lbOn() || score <= 0) return;
+  const sc = score;
   try {
-    const i = (await lbTop(m)).findIndex(r => r.name === getName());
-    if (state === 'over' && mode === m && i >= 0) $('goRankMsg').textContent = `${i + 1}위`;
+    const top = await lbTop(m);
+    if (state !== 'over' || mode !== m || score !== sc) return;
+    const rank = top.filter(r => Number(r.score) > sc).length + 1;
+    $('goRankMsg').textContent = rank > 100 ? '이번 판 100위 밖' : `이번 판 ${rank}위`;
   } catch (e) {}
 }
-// 게임 오버 화면의 [등록]: 적은 닉네임으로 점수를 올린다 (비워 두면 user 번호가 자동으로 붙는다)
+// 닉네임에 쓸 수 없는 문자를 빼고 12자로 자른다
+const cleanName = v => v.replace(/["\\,()*%]/g, '').trim().slice(0, 12);
+// 다른 사람이 이미 쓰고 있는 닉네임인가
+async function nameTaken(name) {
+  const rows = await lbFetch(`scores?select=name&name=eq.${encodeURIComponent(name)}&limit=1`);
+  return rows.length > 0;
+}
+// 게임 오버 화면의 [등록]: 적은 닉네임으로 내 최고 점수를 올린다 (비워 두면 user 번호가 자동으로 붙는다)
 async function registerScore() {
-  const input = $('goName'), name = input.value.trim().slice(0, 12), m = mode;
+  const input = $('goName'), name = cleanName(input.value), m = mode, msg = $('goRankMsg');
   input.blur();
   $('goSave').disabled = true;
-  if (name && name !== getName()) {
-    store.set('merongPangName', name);
-    store.set('merongPangSent_original', '0');
-    store.set('merongPangSent_arcade', '0');
-  }
   try {
+    if (name && name !== getName()) {
+      if (await nameTaken(name)) {
+        msg.textContent = '이미 있는 닉네임이에요';
+        $('goSave').disabled = false;
+        return;
+      }
+      store.set('merongPangName', name);
+      store.set('merongPangSent_original', '0');
+      store.set('merongPangSent_arcade', '0');
+    }
     await Promise.all([lbSync('original'), lbSync('arcade')]);
     $('goNameRow').hidden = true;
+    msg.textContent = '';
     await showMyRank(m);
-  } catch (e) { $('goRankMsg').textContent = '등록하지 못했어요'; }
+  } catch (e) { msg.textContent = '등록하지 못했어요'; }
   $('goSave').disabled = false;
 }
 // 등록을 누르지 않고 화면을 떠나면 저장된 닉네임(없으면 user 번호)으로 올린다
@@ -940,10 +957,11 @@ function lbFlush() {
 function lbAfterGame() {
   $('goRankMsg').textContent = '';
   $('goRankBtn').hidden = !lbOn();
-  const pending = lbPending(mode);
-  $('goNameRow').hidden = !pending;
-  if (pending) $('goName').value = getName();
-  else showMyRank(mode);
+  // 신기록이 아니어도 점수가 있으면 닉네임을 적고 등록할 수 있다
+  const can = lbOn() && score > 0;
+  $('goNameRow').hidden = !can;
+  if (can) $('goName').value = getName();
+  showMyRank(mode);
 }
 $('rankBtn').addEventListener('click', () => openRank(mode));
 $('goRankBtn').addEventListener('click', () => openRank(mode));
