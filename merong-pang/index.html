@@ -916,7 +916,10 @@ async function showMyRank(m) {
   try {
     const top = await lbTop(m);
     if (state !== 'over' || mode !== m || score !== sc) return;
-    const rank = top.filter(r => Number(r.score) > sc).length + 1;
+    // 이 모드 랭킹에서 내 순위: 이번 판 점수와 이미 올라간 내 최고 점수 중 높은 쪽 기준
+    const mine = top.find(r => r.name === getName());
+    const eff = Math.max(sc, mine ? Number(mine.score) : 0);
+    const rank = top.filter(r => r.name !== getName() && Number(r.score) > eff).length + 1;
     $('goRankMsg').textContent = rank > 100 ? '100위 밖' : `${rank}위`;
   } catch (e) {}
 }
