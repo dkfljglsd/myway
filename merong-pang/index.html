@@ -324,6 +324,7 @@ button.sm{padding:7px 12px;font-size:14px}
 #rankMsg:empty,#goRankMsg:empty{display:none}
 #goRankMsg{font-size:16px;color:#b86048}
 .nameRow{display:flex;gap:6px;width:100%}
+.nameRow #nameInput{text-align:center}
 .nameRow input{flex:1;min-width:0;width:0;border:0;border-radius:8px;background:#fff8dc;color:#5d593e;padding:7px 10px;font:inherit;font-size:16px;outline:none}
 .nameRow input:focus{box-shadow:0 0 0 2px #e9c878}
 .nameRow input::placeholder{color:#b9a67e}
@@ -408,10 +409,6 @@ button.sm{padding:7px 12px;font-size:14px}
     <div class="big" id="finalScore">0</div>
     <p id="finalDetail"></p>
     <div class="record" id="newRecord" style="display:none"><i data-ic="crown"></i> 신기록!</div>
-    <div class="nameRow" id="goNameRow" hidden>
-      <input id="goName" type="text" maxlength="12" placeholder="닉네임" autocomplete="off" enterkeyhint="done">
-      <button id="goSave" class="sm">등록</button>
-    </div>
     <p id="goRankMsg"></p>
     <div class="btnRow">
       <button id="retryBtn">다시</button>
@@ -431,8 +428,7 @@ button.sm{padding:7px 12px;font-size:14px}
     <ol id="rankList" class="rank"></ol>
     <p id="rankMsg"></p>
     <div class="nameRow">
-      <input id="nameInput" type="text" maxlength="12" placeholder="닉네임" autocomplete="off" enterkeyhint="done">
-      <button id="nameSave" class="sm">저장</button>
+      <input id="nameInput" type="text" maxlength="12" placeholder="닉네임" title="내 닉네임 (고치면 바로 저장)" autocomplete="off" enterkeyhint="done">
     </div>
     <div class="nameRow" id="adminRow" hidden>
       <input id="adminPass" type="password" maxlength="64" placeholder="관리자 비밀번호" autocomplete="off" enterkeyhint="done">
@@ -715,7 +711,7 @@ canvas.addEventListener('pointerdown', (e) => {
 window.addEventListener('keydown', (e) => {
   // 닉네임 입력 중에는 게임 단축키를 막는다
   if (e.target && e.target.tagName === 'INPUT') {
-    if (e.code === 'Enter') { e.preventDefault(); ({ goName: $('goSave'), adminPass: $('adminGo') }[e.target.id] || $('nameSave')).click(); }
+    if (e.code === 'Enter') { e.preventDefault(); if (e.target.id === 'adminPass') $('adminGo').click(); else e.target.blur(); }
     return;
   }
   if (rankScreen.classList.contains('show')) {
@@ -776,10 +772,29 @@ async function lbFetch(path, opts = {}) {
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return opts.method === 'POST' ? null : r.json();
 }
+// 닉네임을 정하지 않은 사람은 user1, user2 … 순서로 자동으로 이름이 붙는다
+let namePending = null;
+function ensureName() {
+  const cur = getName();
+  if (cur) return Promise.resolve(cur);
+  if (!namePending) namePending = (async () => {
+    let max = 0;
+    try {
+      const rows = await lbFetch('scores?select=name&name=like.user*&limit=1000');
+      for (const r of rows) { const m = /^user(\d+)$/.exec(r.name); if (m) max = Math.max(max, Number(m[1])); }
+    } catch (e) { max = 1000 + Math.floor(Math.random() * 9000); }
+    const name = getName() || 'user' + (max + 1);
+    store.set('merongPangName', name);
+    namePending = null;
+    return name;
+  })();
+  return namePending;
+}
 // 내 최고 점수가 아직 올라가지 않았으면 올린다
 async function lbSync(m) {
-  const name = getName(), best = bests[m];
-  if (!lbOn() || !name || best <= 0 || best <= getSent(m)) return false;
+  const best = bests[m];
+  if (!lbOn() || best <= 0 || best <= getSent(m)) return false;
+  const name = await ensureName();
   await lbFetch('scores', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name, mode: m, score: best }) });
   store.set('merongPangSent_' + m, String(best));
   return true;
@@ -805,6 +820,7 @@ async function lbTop(m) {
     return out.slice(0, 100);
   }
 }
+let rankSeq = 0;
 let adminPass = '';   // 관리자 비밀번호는 메모리에만 두고 저장하지 않는다
 async function renderRank(m) {
   rankMode = m;
@@ -813,9 +829,11 @@ async function renderRank(m) {
   list.textContent = '';
   if (!lbOn()) { msg.textContent = '랭킹 준비 중'; return; }
   msg.textContent = '불러오는 중…';
+  const seq = ++rankSeq;   // 겹쳐서 불러와도 마지막 요청만 그린다
   try {
     const top = await lbTop(m);
-    if (rankMode !== m) return;
+    if (seq !== rankSeq) return;
+    list.textContent = '';
     msg.textContent = top.length ? '' : '아직 기록이 없어요';
     const me = getName();
     top.forEach((r, i) => {
@@ -843,7 +861,7 @@ async function renderRank(m) {
     const mine = list.querySelector('.me');
     if (mine && !adminPass) mine.scrollIntoView({ block: 'nearest' });
   } catch (e) {
-    if (rankMode === m) msg.textContent = '불러오지 못했어요';
+    if (seq === rankSeq) msg.textContent = '불러오지 못했어요';
   }
 }
 async function adminLogin() {
@@ -882,17 +900,19 @@ function closeRank() {
   $('adminRow').hidden = true;
   $('adminPass').value = '';
 }
+// 닉네임 칸을 고치고 빠져나오면 바로 저장되고, 내 최고 점수가 새 이름으로 올라간다
 async function saveName(input) {
   const name = input.value.trim().slice(0, 12);
-  if (!name) { input.focus(); return false; }
+  if (!name || name === getName()) { input.value = getName(); return false; }
   store.set('merongPangName', name);
-  input.blur();
+  store.set('merongPangSent_original', '0');
+  store.set('merongPangSent_arcade', '0');
   try { await Promise.all([lbSync('original'), lbSync('arcade')]); } catch (e) {}
   return true;
 }
 async function showMyRank(m) {
   const msg = $('goRankMsg');
-  if (!lbOn() || !getName()) return;
+  if (!lbOn()) return;
   try {
     await lbSync(m);
     const i = (await lbTop(m)).findIndex(r => r.name === getName());
@@ -902,7 +922,6 @@ async function showMyRank(m) {
 function lbAfterGame() {
   $('goRankMsg').textContent = '';
   $('goRankBtn').hidden = !lbOn();
-  $('goNameRow').hidden = !lbOn() || Boolean(getName()) || bests[mode] <= 0;
   showMyRank(mode);
 }
 $('rankBtn').addEventListener('click', () => openRank(mode));
@@ -911,10 +930,7 @@ $('rankClose').addEventListener('click', closeRank);
 $('adminBtn').addEventListener('click', adminToggle);
 $('adminGo').addEventListener('click', adminLogin);
 document.querySelectorAll('.tabs .tab').forEach(t => t.addEventListener('click', () => renderRank(t.dataset.rmode)));
-$('nameSave').addEventListener('click', async () => { if (await saveName($('nameInput'))) renderRank(rankMode); });
-$('goSave').addEventListener('click', async () => {
-  if (await saveName($('goName'))) { $('goNameRow').hidden = true; showMyRank(mode); }
-});
+$('nameInput').addEventListener('change', async () => { if (await saveName($('nameInput'))) renderRank(rankMode); });
 $('helpBtn').addEventListener('click', () => { $('helpBody').hidden = !$('helpBody').hidden; });
 $('rankBtn').hidden = !lbOn();
 
