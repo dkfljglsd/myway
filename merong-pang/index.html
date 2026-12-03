@@ -310,6 +310,13 @@ button.sm{padding:7px 12px;font-size:14px}
 .rank{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:3px}
 .rank li{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:#fff8dc;font-size:14px;color:#6e5334}
 .rank li.me{background:#f3d894}
+.rank{max-height:236px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#e0c480 transparent}
+.rank li{flex:none}
+.rank .del{margin:-2px -6px -2px 0;padding:3px 8px;border-radius:6px;background:#e9a08f;color:#6b2f22;font-size:12px}
+.rank .del:hover{background:#f0b1a2}
+.rank .del.sure{background:#c9523c;color:#fff}
+#adminBtn.on{background:#c9523c;color:#fff}
+#rankScreen .miniRow{align-items:center}
 .rank .n{width:1.5em;text-align:center;color:#b86048}
 .rank .nm{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rank .sc{font-variant-numeric:tabular-nums}
@@ -427,7 +434,14 @@ button.sm{padding:7px 12px;font-size:14px}
       <input id="nameInput" type="text" maxlength="12" placeholder="닉네임" autocomplete="off" enterkeyhint="done">
       <button id="nameSave" class="sm">저장</button>
     </div>
-    <button id="rankClose" class="sub sm">닫기</button>
+    <div class="nameRow" id="adminRow" hidden>
+      <input id="adminPass" type="password" maxlength="64" placeholder="관리자 비밀번호" autocomplete="off" enterkeyhint="done">
+      <button id="adminGo" class="sm">확인</button>
+    </div>
+    <div class="miniRow">
+      <button id="rankClose" class="sub sm">닫기</button>
+      <button id="adminBtn" class="miniBtn" title="관리자"><i data-ic="lock"></i></button>
+    </div>
     </div>
   </div>
 </div>
@@ -505,6 +519,7 @@ const ICON = {
   mute: svgIcon('<path d="M4 10h3.5L12 6v12l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
   pop: svgIcon('<path d="M12 3l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>'),
   combo: svgIcon('<path d="M12.5 3c.6 3.6 5.5 5.6 5.5 11a6 6 0 0 1-12 0c0-2.6 1.6-3.8 2-6.2 1.6.7 2.4 1.7 2.7 3 1.2-1.9 1.9-4.6 1.800-7.800z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'),
+  lock: svgIcon('<rect x="5" y="10.5" width="14" height="9.5" rx="2.2" fill="currentColor"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'),
   time: svgIcon('<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.500V12l3 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>')
 };
 document.querySelectorAll('[data-ic]').forEach(el => { el.innerHTML = ICON[el.dataset.ic]; });
@@ -700,7 +715,7 @@ canvas.addEventListener('pointerdown', (e) => {
 window.addEventListener('keydown', (e) => {
   // 닉네임 입력 중에는 게임 단축키를 막는다
   if (e.target && e.target.tagName === 'INPUT') {
-    if (e.code === 'Enter') { e.preventDefault(); (e.target.id === 'goName' ? $('goSave') : $('nameSave')).click(); }
+    if (e.code === 'Enter') { e.preventDefault(); ({ goName: $('goSave'), adminPass: $('adminGo') }[e.target.id] || $('nameSave')).click(); }
     return;
   }
   if (rankScreen.classList.contains('show')) {
@@ -769,13 +784,28 @@ async function lbSync(m) {
   store.set('merongPangSent_' + m, String(best));
   return true;
 }
-// 이름마다 가장 높은 점수 하나만 남긴 순위
-async function lbTop(m) {
-  const rows = await lbFetch(`scores?select=name,score&mode=eq.${m}&order=score.desc&limit=200`);
-  const seen = new Set(), out = [];
-  for (const r of rows) { if (!seen.has(r.name)) { seen.add(r.name); out.push(r); } }
-  return out;
+async function lbRpc(fn, body) {
+  const r = await fetch(`${LB.url}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: LB.key, 'Content-Type': 'application/json', ...(LB.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + LB.key } : {}) },
+    body: JSON.stringify(body)
+  });
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
 }
+// 이름마다 가장 높은 점수 하나만 남긴 순위 (최대 100명)
+async function lbTop(m) {
+  try {
+    // 서버에 순위 보기(ranking)가 있으면 그쪽이 정확하다
+    return await lbFetch(`ranking?select=name,score&mode=eq.${m}&order=score.desc&limit=100`);
+  } catch (e) {
+    const rows = await lbFetch(`scores?select=name,score&mode=eq.${m}&order=score.desc&limit=500`);
+    const seen = new Set(), out = [];
+    for (const r of rows) { if (!seen.has(r.name)) { seen.add(r.name); out.push(r); } }
+    return out.slice(0, 100);
+  }
+}
+let adminPass = '';   // 관리자 비밀번호는 메모리에만 두고 저장하지 않는다
 async function renderRank(m) {
   rankMode = m;
   document.querySelectorAll('.tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.rmode === m));
@@ -788,16 +818,56 @@ async function renderRank(m) {
     if (rankMode !== m) return;
     msg.textContent = top.length ? '' : '아직 기록이 없어요';
     const me = getName();
-    top.slice(0, 10).forEach((r, i) => {
+    top.forEach((r, i) => {
       const li = document.createElement('li');
       if (r.name === me) li.className = 'me';
       [['n', i + 1], ['nm', r.name], ['sc', Number(r.score).toLocaleString()]].forEach(([c, v]) => {
         const sp = document.createElement('span'); sp.className = c; sp.textContent = v; li.appendChild(sp);
       });
+      if (adminPass) {
+        const del = document.createElement('button');
+        del.className = 'del'; del.textContent = '삭제';
+        del.addEventListener('click', async () => {
+          // 한 번 더 눌러야 지워진다
+          if (!del.classList.contains('sure')) { del.classList.add('sure'); del.textContent = '정말?'; return; }
+          del.disabled = true;
+          try {
+            await lbRpc('admin_delete_name', { p_name: r.name, p_mode: m, p_pass: adminPass });
+            renderRank(m);
+          } catch (e) { msg.textContent = '지우지 못했어요'; del.disabled = false; }
+        });
+        li.appendChild(del);
+      }
       list.appendChild(li);
     });
+    const mine = list.querySelector('.me');
+    if (mine && !adminPass) mine.scrollIntoView({ block: 'nearest' });
   } catch (e) {
     if (rankMode === m) msg.textContent = '불러오지 못했어요';
+  }
+}
+async function adminLogin() {
+  const input = $('adminPass'), msg = $('rankMsg'), pass = input.value;
+  if (!pass) { input.focus(); return; }
+  try {
+    await lbRpc('admin_check', { p_pass: pass });
+    adminPass = pass;
+    input.value = ''; input.blur();
+    $('adminRow').hidden = true;
+    $('adminBtn').classList.add('on');
+    renderRank(rankMode);
+  } catch (e) {
+    msg.textContent = e.status === 404 ? '관리자 설정이 아직 없어요' : '비밀번호가 틀렸어요';
+  }
+}
+function adminToggle() {
+  if (adminPass) {   // 켜져 있으면 끈다
+    adminPass = '';
+    $('adminBtn').classList.remove('on');
+    renderRank(rankMode);
+  } else {
+    $('adminRow').hidden = !$('adminRow').hidden;
+    if (!$('adminRow').hidden) $('adminPass').focus();
   }
 }
 function openRank(m) {
@@ -805,7 +875,13 @@ function openRank(m) {
   rankScreen.classList.add('show');
   renderRank(m || mode);
 }
-function closeRank() { rankScreen.classList.remove('show'); }
+function closeRank() {
+  rankScreen.classList.remove('show');
+  adminPass = '';
+  $('adminBtn').classList.remove('on');
+  $('adminRow').hidden = true;
+  $('adminPass').value = '';
+}
 async function saveName(input) {
   const name = input.value.trim().slice(0, 12);
   if (!name) { input.focus(); return false; }
@@ -832,6 +908,8 @@ function lbAfterGame() {
 $('rankBtn').addEventListener('click', () => openRank(mode));
 $('goRankBtn').addEventListener('click', () => openRank(mode));
 $('rankClose').addEventListener('click', closeRank);
+$('adminBtn').addEventListener('click', adminToggle);
+$('adminGo').addEventListener('click', adminLogin);
 document.querySelectorAll('.tabs .tab').forEach(t => t.addEventListener('click', () => renderRank(t.dataset.rmode)));
 $('nameSave').addEventListener('click', async () => { if (await saveName($('nameInput'))) renderRank(rankMode); });
 $('goSave').addEventListener('click', async () => {
