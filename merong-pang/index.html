@@ -269,7 +269,8 @@ button:focus-visible,summary:focus-visible{outline:2px solid #b86048;outline-off
 @media(max-width:520px){#stage{padding:6px;gap:6px;border-radius:12px}canvas,.overlay,#hud{border-radius:7px}.menu-card{border-radius:12px}}
 
 /* 통째로 확대·축소되는 게임 틀 */
-#stage{flex:none;transform-origin:center center}
+html,body{position:relative;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;flex:none;transform-origin:center center;transform:translate(-50%,-50%)}
 body{padding-top:0;padding-bottom:0;gap:0}
 /* 조용한 단색 바깥 배경 */
 body{background:#e3ead6}
@@ -313,7 +314,6 @@ i[data-ic]{font-style:normal;display:inline-flex}
 #hud .stats{min-width:0;gap:clamp(7px,2.6cqw,22px)}
 #hud .stats span{font-size:clamp(9px,2.1cqw,11px)}
 #hud .stats b,#hud .stats .score b{min-width:1.2em;font-size:clamp(14px,4.1cqw,24px);font-variant-numeric:tabular-nums}
-@container (max-width:430px){#hud .title{display:none}}
 @media(max-width:520px){#hud .iconBtn{font-size:18px}}
 </style>
 <div id="stage">
@@ -592,7 +592,7 @@ function onNewWave() {
 }
 
 // ===== 화면 크기 맞추기 =====
-let viewScale = 1;
+let viewScale = 1, lastK = 0, lastD = 0;
 function resize() {
   // 게임 전체(점수판 + 호수)를 고정된 설계 크기로 짜 두고, 화면에 맞춰 통째로 확대·축소한다.
   // → 노트북·폰 등 화면 비율이 달라도 요소끼리의 비례가 깨지지 않는다.
@@ -601,12 +601,17 @@ function resize() {
   canvas.style.width = D + 'px';
   canvas.style.height = D + 'px';
   hud.style.width = D + 'px';
-  stage.style.transform = 'none';
   const cs = getComputedStyle(document.body);
-  const availW = document.body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const availH = document.body.clientHeight - 32;
+  const vv = window.visualViewport;
+  // 인앱 브라우저는 처음 열릴 때 폭을 잘못 알려 주는 경우가 있어, 여러 값 중 가장 작은 것을 쓴다
+  const vw = Math.min(document.documentElement.clientWidth || Infinity, window.innerWidth || Infinity, vv ? vv.width : Infinity);
+  const vh = Math.min(document.documentElement.clientHeight || Infinity, window.innerHeight || Infinity, vv ? vv.height : Infinity);
+  const availW = vw - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = vh - 32;
   const k = Math.max(0.3, Math.min(availW / stage.offsetWidth, availH / stage.offsetHeight, 1.5));
-  stage.style.transform = `scale(${k})`;
+  stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  if (k === lastK && D === lastD) return;
+  lastK = k; lastD = D;
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(D * k * dpr);
   canvas.height = Math.round(D * k * dpr);
@@ -614,6 +619,10 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', resize);
+window.addEventListener('pageshow', resize);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(document.documentElement);
+[100, 400, 1000, 2500].forEach(t => setTimeout(resize, t));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 
 // ===== 입력 =====
