@@ -8247,10 +8247,10 @@ function upFx(r){const f={rg:[],pts:[]};if(!r.elev||!r.elevIdx)return f;let s=-1
  if(s>=0)f.rg.push([r.elevIdx[s],r.elevIdx[r.elevIdx.length-1]]);return f}
 const fxOf=(r,k)=>k==='dark'?darkFx(r):k==='uphill'?upFx(r):routeFx(r)[k];
 function ovSummary(r,k){
- if(['lighting','major','side','shops','turn'].includes(k))return OVL[k].label;
+ if(['lighting','major','side','shops','turn'].includes(k))return OVL[k].label+'<small>경로 후보 150m 안에 있는 것만 지도에 표시</small>';
  if(k==='cctv')return r.cctvShare==null?'CCTV 자료 없음':`CCTV 30m 이내 · 경로 표본의 ${r.cctvShare}%`;
- if(k==='acc')return r.accM==null?'사고다발구역 자료 없음':`사고다발구역과 약 ${r.accM}m 겹침`;
- if(k==='crime')return r.crimeM==null?'범죄주의구간 자료 없음':`범죄주의 8~10등급과 약 ${r.crimeM}m 겹침<small>후보 주변 150m의 8~10등급 구간을 빨간색으로 표시</small>`;
+ if(k==='acc')return r.accM==null?'사고다발구역 자료 없음':(r.accM?`이 경로는 사고다발구역을 약 ${r.accM}m 지나요`:'이 경로는 사고다발구역을 지나지 않아요');
+ if(k==='crime')return r.crimeM==null?'범죄주의구간 자료 없음':(r.crimeM?`이 경로는 범죄주의구간을 약 ${r.crimeM}m 지나요`:'이 경로는 범죄주의구간을 지나지 않아요')+'<small>지도의 빨간 길 = 경로 후보 150m 안 범죄주의 8~10등급</small>';
  if(k==='toilet')return toiletEvidence(r);
  if(k==='rest')return r.restN==null?'쉼터 자료 없음':`60m 이내 무더위쉼터 ${r.restN}곳`;
  const f=fxOf(r,k);
@@ -8393,8 +8393,8 @@ function drawOne(r,k){const o=OVL[k],f=fxOf(r,k);
  (f.pts||[]).forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1.5,fillColor:o.color,fillOpacity:1,interactive:false}).addTo(routeLayer))}
 function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+legendHTML();if(MD()!=='walk')return legend;const r=route(S.sel);
  const chips=nearby=>Object.entries(OVL).filter(([k])=>!!nearbyLayers[k]===nearby).map(([k,o])=>`<button class="lg-ov${routeOverlayKeys().includes(k)?' on':''}" data-act="mapOverlay" data-v="${k}" aria-pressed="${routeOverlayKeys().includes(k)}">${symbolShape(k)?symbolBadge(k):`<i class="lg-dot" style="background:${o.color}"></i>`}${o.label}</button>`).join('');
- const sum=r?routeOverlayKeys().filter(k=>OVL[k]).map((k,n)=>`<div class="lg-r${n?'':' lg-sum'}">${symbolShape(k)?symbolBadge(k):`<i class="lg-l" style="background:${OVL[k].color}"></i>`}<span>${ovSummary(r,k)}</span></div>`).join(''):'';
- return '<h3>경로에서 150m 이내</h3><div class="lg-ovs">'+chips(true)+'</div><h3>선택한 경로</h3><div class="lg-ovs">'+chips(false)+'</div>'+sum+legend}
+ const sum=r?routeOverlayKeys().filter(k=>OVL[k]).map(k=>`<div class="lg-r">${symbolShape(k)?symbolBadge(k):`<i class="lg-l" style="background:${OVL[k].color}"></i>`}<span>${ovSummary(r,k)}</span></div>`).join(''):'';
+ return '<h3>경로에서 150m 이내</h3><div class="lg-ovs">'+chips(true)+'</div><h3>선택한 경로</h3><div class="lg-ovs">'+chips(false)+'</div>'+(sum&&'<h3>지금 켜 둔 표시</h3>'+sum)+legend}
 
 /* --- 비상벨 조건 ("비상벨 가까운 길로") --- */
 CL.toilet=COND.toilet='화장실 가까운 길';NOUN.toilet='화장실 접근성';ADJ.toilet='화장실이 가까운';
