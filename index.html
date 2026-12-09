@@ -7665,7 +7665,7 @@ function initOursLayers(){if(!map||oursCtl)return;const O=OURS_RAW;
   d.innerHTML=`<button class="o2-btn" aria-label="지도 표시" aria-expanded="false">${ic('layers',22,'#151515')}</button><div class="o2-panel" hidden><div class="o2-hd"><b>분석 레이어</b><span><button class="o2-off">모두 끄기</button><button class="o2-x" aria-label="닫기">${ic('close',18,'#6b7280')}</button></span></div>${oursMapChips()}<a class="o2-lk" href="map.html" target="_blank" rel="noopener">분석 지도 열기 ↗</a></div>`;
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
   const btn=d.querySelector('.o2-btn'),pn=d.querySelector('.o2-panel'),set=o=>{if(o){{const mt=document.querySelector('.mtabs');pn.style.width=((mt?mt.offsetWidth:document.getElementById('phone').clientWidth-36)-40)+'px'}}btn.classList.toggle('open',!!o);pn.hidden=!o;btn.setAttribute('aria-expanded',String(o))};
-  btn.onclick=()=>{if(['home','map','place'].includes(S.screen)||(S.screen==='chat'&&S.routes?.length)){set(false);S.displayTab='map';render()}else set(pn.hidden)};d.querySelector('.o2-x').onclick=()=>set(false);map.on('click',()=>set(false));
+  btn.onclick=()=>{if(['home','map','place'].includes(S.screen)||(S.screen==='chat'&&S.routes?.length)){set(false);S.displayTab=S.screen==='chat'?'route':'map';render()}else set(pn.hidden)};d.querySelector('.o2-x').onclick=()=>set(false);map.on('click',()=>set(false));
   d.querySelectorAll('.o2-chip').forEach(b=>b.onclick=()=>{const on=toggleMapLayer(b.dataset.n);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
   d.querySelector('.o2-off').onclick=()=>d.querySelectorAll('.o2-chip.on').forEach(b=>b.click());
   return d}});
