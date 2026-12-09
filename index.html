@@ -816,7 +816,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rfloat .aibtn{background:rgba(8,120,209,.85);box-shadow:none}
 .cc[data-new]{box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)!important}
 .cc[data-new="fade"]{animation:ccNew 5.2s ease-out both}
-@keyframes ccNew{0%{transform:scale(1.12)}8%{transform:scale(1)}16%{transform:scale(1.06)}24%,55%{transform:none;box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)}100%{transform:none;box-shadow:0 0 0 0 rgba(8,120,209,0),0 0 0 0 rgba(8,120,209,0)}}
+@keyframes ccNew{0%{transform:scale(1.18)}7%{transform:scale(1)}14%{transform:scale(1.12);box-shadow:0 0 0 3px #0878D1,0 0 20px 6px rgba(8,120,209,.7)}21%{transform:scale(1)}28%{transform:scale(1.08);box-shadow:0 0 0 3px #0878D1,0 0 20px 6px rgba(8,120,209,.7)}36%,60%{transform:none;box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)}100%{transform:none;box-shadow:0 0 0 0 rgba(8,120,209,0),0 0 0 0 rgba(8,120,209,0)}}
 @media (prefers-reduced-motion:reduce){.cc[data-new="fade"]{animation-timing-function:linear}@keyframes ccNew{0%,55%{box-shadow:0 0 0 2px #0878D1}100%{box-shadow:0 0 0 0 rgba(8,120,209,0)}}}
 .leaflet-marker-icon.candidate-camera{opacity:var(--cond-op,.55)}
 .leaflet-candidateSurroundings-pane .leaflet-marker-icon.candidate-camera{opacity:var(--cond-mk,.55)}
@@ -827,6 +827,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 /* 경로 카드를 아래 버튼 쪽으로, 현재 위치 버튼을 조건 칩 쪽으로 더 붙인다 */
 .rbottom .rcards.rcards{padding-bottom:3px!important}
 .rbottom .rbar.rbar{padding-top:3px!important}
+#phone:has(.o2-btn.open) .cond-op{visibility:hidden}
 .rfloat .cc.cc.cc-map{pointer-events:auto!important;cursor:pointer;transition:opacity .2s}
 .rfloat .cc.cc.cc-off{opacity:.45;text-decoration:line-through}
 .rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
@@ -6479,11 +6480,11 @@ function placeHTML(){const p=S.place;if(!p)return '';const sv=isSaved(p);
 const NEW_COND_MS=5200;
 function markNewConds(base){const had=base?.conds||{},keys=Object.keys(S.conds).filter(k=>!(k in had)),lim=S.limitSet&&base?.limit==null;S.newConds=keys.length||lim?{keys,lim,t:0}:null}
 function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.includes(key)))return '';
- if(!S.routes)return ' data-new="hold"';
- if(!n.t)n.t=Date.now();const gone=Date.now()-n.t;
+ if(!S.routes||S.loading)return ' data-new="hold"';
+ if(!n.t){n.t=Date.now();const names=[...n.keys.map(k=>CL[k]),...(n.lim?['시간 제한']:[])].filter(Boolean);setTimeout(()=>{toast('✓ '+names.map(x=>'‘'+x+'’').join(', ')+' 조건을 반영했어요');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('show'),3800)},0)}const gone=Date.now()-n.t;
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
  return ` data-new="fade" style="animation-delay:-${gone}ms"`}
-function condRow(){const k=Object.keys(S.conds).sort((a,b)=>S.conds[b]-S.conds[a]);const a=k.map(x=>{const [c,t]=condMapAttr(x);return `<span class="cc on ${preferenceTone[x]||''}${c}"${t}${newCondAttr(x)}>${CL[x]}</span>`});if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
+function condRow(){const fresh=S.newConds?.keys||[],k=Object.keys(S.conds).sort((a,b)=>fresh.includes(b)-fresh.includes(a)||S.conds[b]-S.conds[a]);const a=k.map(x=>{const [c,t]=condMapAttr(x);return `<span class="cc on ${preferenceTone[x]||''}${c}"${t}${newCondAttr(x)}>${CL[x]}</span>`});if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
 function barHTML(r){const g=Math.min(100,Math.round(r.gaps.reduce((a,x)=>a+(x.e-x.s),0)/r.dlen*100)),m=Math.min(100-g,r.main),o=Math.max(0,100-g-m);return `<div class="mbar"><i class="m" style="width:${m}%"></i><i class="r" style="width:${o}%"></i><i class="p" style="width:${g}%"></i></div><div class="mleg"><span><i class="m"></i>큰길 ${m}%</span><span><i class="r"></i>골목 ${o}%</span>${g?`<span><i class="p"></i>미확인 ${g}%</span>`:''}</div>`}
 function resultsHTML(){
  let h=`<div class="topbar"><div class="rbox"><div class="rrows"><div class="rrow"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b><button class="ib sm stb" data-act="saveDest" aria-label="저장">${ic('star',22,isSaved(S.dest)?'#FFC247':'#c3c9d0')}</button></div></div><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button></div><button class="rreq" data-act="editCond">${ic('spark',16,'#0878D1')}<span>${S.req?esc(S.req):'원하는 길을 말해 보세요'}</span><em>수정</em></button></div><div class="ccrow">${condRow()}</div></div><div class="rbottom" id="rsheet">`;
@@ -7670,7 +7671,7 @@ function initOursLayers(){if(!map||oursCtl)return;const O=OURS_RAW;
  const Ctl=L.Control.extend({onAdd(){const d=L.DomUtil.create('div','ours-ctl2');
   d.innerHTML=`<button class="o2-btn" aria-label="지도 표시" aria-expanded="false">${ic('layers',22,'#151515')}</button><div class="o2-panel" hidden><div class="o2-hd"><b>분석 레이어</b><span><button class="o2-off">모두 끄기</button><button class="o2-x" aria-label="닫기">${ic('close',18,'#6b7280')}</button></span></div>${oursMapChips()}<a class="o2-lk" href="map.html" target="_blank" rel="noopener">분석 지도 열기 ↗</a></div>`;
   L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
-  const btn=d.querySelector('.o2-btn'),pn=d.querySelector('.o2-panel'),set=o=>{if(o){{const mt=document.querySelector('.mtabs');pn.style.width=((mt?mt.offsetWidth:document.getElementById('phone').clientWidth-36)-40)+'px'}}btn.classList.toggle('open',!!o);pn.hidden=!o;btn.setAttribute('aria-expanded',String(o))};
+  const btn=d.querySelector('.o2-btn'),pn=d.querySelector('.o2-panel'),set=o=>{if(o){{const mt=document.querySelector('.mtabs');pn.style.width=((mt?mt.offsetWidth:document.getElementById('phone').clientWidth-36)-40-(document.querySelector('.ui>.nfabs')?42:0))+'px'}}btn.classList.toggle('open',!!o);pn.hidden=!o;btn.setAttribute('aria-expanded',String(o))};
   btn.onclick=()=>{if(['home','map','place'].includes(S.screen)||(S.screen==='chat'&&S.routes?.length)){set(false);S.displayTab=S.screen==='chat'?'route':'map';render()}else set(pn.hidden)};d.querySelector('.o2-x').onclick=()=>set(false);map.on('click',()=>set(false));
   d.querySelectorAll('.o2-chip').forEach(b=>b.onclick=()=>{const on=toggleMapLayer(b.dataset.n);b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});
   d.querySelector('.o2-off').onclick=()=>d.querySelectorAll('.o2-chip.on').forEach(b=>b.click());
