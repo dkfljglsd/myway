@@ -865,6 +865,9 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .msheet.display-sheet .tbody>:first-child{margin-top:0!important}
 .msheet.display-sheet .lg-ovs,.msheet.display-sheet .o2-row{margin:0!important;gap:4px!important}
 .msheet.display-sheet .lg-r{padding:1px 0}
+.lg-r .map-symbol.map-symbol{flex:none;width:15px;height:15px;box-shadow:none}
+.lg-r .map-symbol svg{width:11px;height:11px}
+.lg-ov .lg-dot{display:inline-block;vertical-align:middle;width:10px;height:10px;margin:0 5px 1px 1px;border-radius:50%;box-shadow:0 0 0 2px #fff}
 /* 길 안내 화면의 음성 버튼: 현재 위치 버튼과 같은 크기·투명도 */
 .ui>.nfabs{right:18px}
 #phone.ctl-dyn .ui>.nfabs{top:calc(var(--ctl-top) + 3px)}
@@ -8389,7 +8392,7 @@ function drawOne(r,k){const o=OVL[k],f=fxOf(r,k);
  f.rg.forEach(([s,e])=>{if(e>s)L.polyline(r.dense.slice(s,e+1),{color:o.color,weight:o.weight||10,dashArray:o.dash||null,lineCap:'round',interactive:false}).addTo(routeLayer)});
  (f.pts||[]).forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1.5,fillColor:o.color,fillOpacity:1,interactive:false}).addTo(routeLayer))}
 function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+legendHTML();if(MD()!=='walk')return legend;const r=route(S.sel);
- const chips=nearby=>Object.entries(OVL).filter(([k])=>!!nearbyLayers[k]===nearby).map(([k,o])=>`<button class="lg-ov${routeOverlayKeys().includes(k)?' on':''}" data-act="mapOverlay" data-v="${k}" aria-pressed="${routeOverlayKeys().includes(k)}">${symbolShape(k)?symbolBadge(k):''}${o.label}</button>`).join('');
+ const chips=nearby=>Object.entries(OVL).filter(([k])=>!!nearbyLayers[k]===nearby).map(([k,o])=>`<button class="lg-ov${routeOverlayKeys().includes(k)?' on':''}" data-act="mapOverlay" data-v="${k}" aria-pressed="${routeOverlayKeys().includes(k)}">${symbolShape(k)?symbolBadge(k):`<i class="lg-dot" style="background:${o.color}"></i>`}${o.label}</button>`).join('');
  const sum=r?routeOverlayKeys().filter(k=>OVL[k]).map((k,n)=>`<div class="lg-r${n?'':' lg-sum'}">${symbolShape(k)?symbolBadge(k):`<i class="lg-l" style="background:${OVL[k].color}"></i>`}<span>${ovSummary(r,k)}</span></div>`).join(''):'';
  return '<h3>경로에서 150m 이내</h3><div class="lg-ovs">'+chips(true)+'</div><h3>선택한 경로</h3><div class="lg-ovs">'+chips(false)+'</div>'+sum+legend}
 
