@@ -827,6 +827,11 @@ body:has(.rview) .ours-ctl2{display:none!important}
 /* 경로 카드를 아래 버튼 쪽으로, 현재 위치 버튼을 조건 칩 쪽으로 더 붙인다 */
 .rbottom .rcards.rcards{padding-bottom:3px!important}
 .rbottom .rbar.rbar{padding-top:3px!important}
+.rfloat .cc.cc.cc-map{pointer-events:auto!important;cursor:pointer;transition:opacity .2s}
+.rfloat .cc.cc.cc-off{opacity:.45;text-decoration:line-through}
+.rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
+.rcards .rcd.rcd.rcd-wait::before,.rcards .rcd.rcd.rcd-wait::after{content:none!important}
+.rbottom .rcards.rcards:last-child{padding-bottom:calc(var(--bot) + 20px)!important}
 .ui>.mo-loc{bottom:calc(var(--loc-inset,var(--bot)) + 10px)}
 /* 레이어 버튼: 닫혀 있을 때 작고 반투명하게(열리면 패널과 맞물리도록 원래 크기) */
 .o2-btn:not(.open){width:34px!important;height:34px!important;margin:3px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);box-shadow:0 2px 8px rgba(20,30,60,.18)}
@@ -6478,7 +6483,7 @@ function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.in
  if(!n.t)n.t=Date.now();const gone=Date.now()-n.t;
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
  return ` data-new="fade" style="animation-delay:-${gone}ms"`}
-function condRow(){const k=Object.keys(S.conds).sort((a,b)=>S.conds[b]-S.conds[a]);const a=k.map(x=>`<span class="cc on ${preferenceTone[x]||''}"${newCondAttr(x)}>${CL[x]}</span>`);if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
+function condRow(){const k=Object.keys(S.conds).sort((a,b)=>S.conds[b]-S.conds[a]);const a=k.map(x=>{const [c,t]=condMapAttr(x);return `<span class="cc on ${preferenceTone[x]||''}${c}"${t}${newCondAttr(x)}>${CL[x]}</span>`});if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
 function barHTML(r){const g=Math.min(100,Math.round(r.gaps.reduce((a,x)=>a+(x.e-x.s),0)/r.dlen*100)),m=Math.min(100-g,r.main),o=Math.max(0,100-g-m);return `<div class="mbar"><i class="m" style="width:${m}%"></i><i class="r" style="width:${o}%"></i><i class="p" style="width:${g}%"></i></div><div class="mleg"><span><i class="m"></i>큰길 ${m}%</span><span><i class="r"></i>골목 ${o}%</span>${g?`<span><i class="p"></i>미확인 ${g}%</span>`:''}</div>`}
 function resultsHTML(){
  let h=`<div class="topbar"><div class="rbox"><div class="rrows"><div class="rrow"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b><button class="ib sm stb" data-act="saveDest" aria-label="저장">${ic('star',22,isSaved(S.dest)?'#FFC247':'#c3c9d0')}</button></div></div><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button></div><button class="rreq" data-act="editCond">${ic('spark',16,'#0878D1')}<span>${S.req?esc(S.req):'원하는 길을 말해 보세요'}</span><em>수정</em></button></div><div class="ccrow">${condRow()}</div></div><div class="rbottom" id="rsheet">`;
@@ -7162,6 +7167,7 @@ document.addEventListener('click',async e=>{
   case 'saveDest':{const p=S.dest;if(!p)break;if(USERS[S.persona].places.some(([l,q])=>q.name===p.name)){toast('기본 저장 장소예요');break}let sv=LS.get(K('saved'),[]);if(sv.some(q=>q.name===p.name)){sv=sv.filter(q=>q.name!==p.name);toast('저장을 해제했어요')}else{sv.unshift({name:p.name,sub:p.sub||'',ll:p.ll});toast('저장 탭에 저장했어요')}LS.set(K('saved'),sv);render();break}
   case 'unsave':{const p=(S._plist||[])[+el.dataset.i];if(!p)break;LS.set(K('saved'),LS.get(K('saved'),[]).filter(q=>q.name!==p.name));toast('저장을 해제했어요');render();break}
   case 'retryRoute':{if(S.dest)startRoute(S.dest);break}
+  case 'condMap':
   case 'mapOverlay':{S.overlayOverride={...S.overlayOverride,[v]:!routeOverlayKeys().includes(v)};try{ensureElev()}catch(_){}render();break}
   case 'mapLocate':locateMe();break;
   case 'pfPick':{const k=el.dataset.k,o=(S._pfSug||{})[k]&&S._pfSug[k][+el.dataset.i];if(!o)break;S.prof[k]={name:o.name,sub:o.sub,ll:o.ll};const inp=$('#pf-'+k);if(inp)inp.value=o.name;const sg=$('#pf-sg-'+k);if(sg)sg.innerHTML='';break}
@@ -8030,7 +8036,7 @@ function resultsHTML(){
  let h=`<div class="topbar"><div class="rbox"><button class="swp" data-act="swapDir" aria-label="출발·도착 바꾸기">${ic('swap',24,'#667580')}</button><div class="rrows"><div class="rrow" data-act="changeStart"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b></div></div><button class="viab" data-act="via" aria-label="경유지 추가">${ic('plus',22,'#99a2ad')}</button><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button><button class="ib sm" data-act="moreMenu" aria-label="더보기">${ic('more',22,'#667580')}</button></div></div>${mtabsHTML()}${m==='walk'&&S.routes?condOpacityHTML():''}</div>
  <div class="rbottom" id="rsheet"><div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div>`;
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
-  h+=`<div class="rcards"><div class="rcd on" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
+  h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
  const reason=recommended&&rs.length>1?recommendationReason(recommended):'';
  h+=`<div class="rcards${S.cardsFold?' folded':''}">${rs.map((r,i)=>{
@@ -8260,8 +8266,11 @@ function ovSummary(r,k){
  if(k==='drink')return f.cov?`술집 25m 안 ${f.pct}% · ${f.pts.length}곳<small>등록 업소 기준</small>`:'술집 자료 범위 밖이에요';
  return f.m?`계단 약 ${Math.round(f.m)}m<small>OSM에 등록된 계단과 겹치는 길이</small>`:'등록된 계단이 없어요'}
 {const _cs=colorSelected;colorSelected=function(){_cs();try{drawOvl()}catch(e){console.warn('overlay',e)}}}
+const COND_OVERLAY={toilet:'toilet',awayToilet:'toilet',quiet:'major',noisy:'major',main:'major',sideRoad:'side',crowd:'shops',busy:'shops',turns:'turn',manyTurns:'turn',rest:'rest',lessRest:'rest',cctv:'cctv',lessCctv:'cctv',acc:'acc',throughAcc:'acc',crime:'crime',crimeMore:'crime',dark:'dark',stairs:'stairs',withStairs:'stairs',bell:'bell',lessBell:'bell'};
+function condOverlay(k){return k==='bright'?'lighting':COND_OVERLAY[k]}
+function condMapAttr(k){const f=MD()==='walk'&&condOverlay(k);if(!f||!OVL[f])return ['',''];const on=routeOverlayKeys().includes(f);return [on?' cc-map':' cc-map cc-off',` data-act="condMap" data-v="${f}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${CL[k]} 지도 표시 ${on?'끄기':'켜기'}"`]}
 function routeOverlayKeys(){
- const features={toilet:'toilet',awayToilet:'toilet',quiet:'major',noisy:'major',main:'major',sideRoad:'side',crowd:'shops',busy:'shops',turns:'turn',manyTurns:'turn',rest:'rest',lessRest:'rest',cctv:'cctv',lessCctv:'cctv',acc:'acc',throughAcc:'acc',crime:'crime',crimeMore:'crime',dark:'dark',stairs:'stairs',withStairs:'stairs',bell:'bell',lessBell:'bell'};
+ const features=COND_OVERLAY;
  const enabled=new Set(Object.keys(S.conds).filter(k=>S.conds[k]>0).map(k=>features[k]).filter(Boolean));
  if((S.conds.crowd||S.conds.busy)&&S.routes?.some(r=>!r.poiOK))enabled.add('major');
  if(S.conds.bright||S.conds.dark)enabled.add('lighting');
