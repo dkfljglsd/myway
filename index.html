@@ -814,10 +814,13 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rfloat .cc.cc{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .rfloat .cc.cc:is(.pref-positive,.pref-negative){background:color-mix(in srgb,var(--pref-light) 62%,transparent)!important}
 .rfloat .aibtn{background:rgba(8,120,209,.85);box-shadow:none}
-.cc[data-new]{box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)!important}
-.cc[data-new="fade"]{animation:ccNew 5.2s ease-out both}
-@keyframes ccNew{0%{transform:scale(1.18)}7%{transform:scale(1)}14%{transform:scale(1.12);box-shadow:0 0 0 3px #0878D1,0 0 20px 6px rgba(8,120,209,.7)}21%{transform:scale(1)}28%{transform:scale(1.08);box-shadow:0 0 0 3px #0878D1,0 0 20px 6px rgba(8,120,209,.7)}36%,60%{transform:none;box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)}100%{transform:none;box-shadow:0 0 0 0 rgba(8,120,209,0),0 0 0 0 rgba(8,120,209,0)}}
-@media (prefers-reduced-motion:reduce){.cc[data-new="fade"]{animation-timing-function:linear}@keyframes ccNew{0%,55%{box-shadow:0 0 0 2px #0878D1}100%{box-shadow:0 0 0 0 rgba(8,120,209,0)}}}
+.cc[data-new]{position:relative}
+.cc[data-new]::after{content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)}
+.cc[data-new="fade"]{animation:ccNewPop 5.2s ease-out both;animation-delay:var(--nd,0ms)}
+.cc[data-new="fade"]::after{animation:ccNewRing 5.2s ease-out both;animation-delay:var(--nd,0ms)}
+@keyframes ccNewPop{0%{transform:scale(1.18)}7%{transform:scale(1)}14%{transform:scale(1.12)}21%{transform:scale(1)}28%{transform:scale(1.08)}36%,100%{transform:none}}
+@keyframes ccNewRing{0%,55%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cc[data-new="fade"]{animation:none}}
 .leaflet-marker-icon.candidate-camera{opacity:var(--cond-op,.55)}
 .leaflet-candidateSurroundings-pane .leaflet-marker-icon.candidate-camera{opacity:var(--cond-mk,.55)}
 .cond-op{pointer-events:auto;align-self:flex-start;display:flex;align-items:center;width:64px;height:28px;margin:3px 0 0 45px}
@@ -827,6 +830,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 /* 경로 카드를 아래 버튼 쪽으로, 현재 위치 버튼을 조건 칩 쪽으로 더 붙인다 */
 .rbottom .rcards.rcards{padding-bottom:3px!important}
 .rbottom .rbar.rbar{padding-top:3px!important}
+#phone:has(.rbottom) .toast{bottom:auto;top:calc(var(--ctl-top,230px) + 46px);left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 48px);padding:8px 16px;border-radius:999px;font-size:13px;box-shadow:0 4px 14px rgba(20,30,60,.25)}
 #phone:has(.o2-btn.open) .cond-op{visibility:hidden}
 .rfloat .cc.cc.cc-map{pointer-events:auto!important;cursor:pointer;transition:opacity .2s}
 .rfloat .cc.cc.cc-off{opacity:.45;text-decoration:line-through}
@@ -6483,7 +6487,7 @@ function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.in
  if(!S.routes||S.loading)return ' data-new="hold"';
  if(!n.t){n.t=Date.now();const names=[...n.keys.map(k=>CL[k]),...(n.lim?['시간 제한']:[])].filter(Boolean);setTimeout(()=>{toast('✓ '+names.map(x=>'‘'+x+'’').join(', ')+' 조건을 반영했어요');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('show'),3800)},0)}const gone=Date.now()-n.t;
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
- return ` data-new="fade" style="animation-delay:-${gone}ms"`}
+ return ` data-new="fade" style="--nd:-${gone}ms"`}
 function condRow(){const fresh=S.newConds?.keys||[],k=Object.keys(S.conds).sort((a,b)=>fresh.includes(b)-fresh.includes(a)||S.conds[b]-S.conds[a]);const a=k.map(x=>{const [c,t]=condMapAttr(x);return `<span class="cc on ${preferenceTone[x]||''}${c}"${t}${newCondAttr(x)}>${CL[x]}</span>`});if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
 function barHTML(r){const g=Math.min(100,Math.round(r.gaps.reduce((a,x)=>a+(x.e-x.s),0)/r.dlen*100)),m=Math.min(100-g,r.main),o=Math.max(0,100-g-m);return `<div class="mbar"><i class="m" style="width:${m}%"></i><i class="r" style="width:${o}%"></i><i class="p" style="width:${g}%"></i></div><div class="mleg"><span><i class="m"></i>큰길 ${m}%</span><span><i class="r"></i>골목 ${o}%</span>${g?`<span><i class="p"></i>미확인 ${g}%</span>`:''}</div>`}
 function resultsHTML(){
@@ -8661,7 +8665,7 @@ function syncCtlTop(){
 }
 const ctlTopWatch=window.ResizeObserver?new ResizeObserver(()=>syncCtlTop()):null;
 for(const type of ['animationend','transitionend'])document.addEventListener(type,e=>{if(e.target.closest?.('.ui>.topbar,.ui>.ntop'))syncCtlTop()});
-{const drawScreen=render;render=function(options){drawScreen(options);try{syncCtlTop();requestAnimationFrame(syncCtlTop)}catch(e){}}}
+{const drawScreen=render;render=function(options){const chipScroll=document.querySelector('.rfloat')?.scrollLeft;drawScreen(options);try{const row=document.querySelector('.rfloat');if(row&&chipScroll)row.scrollLeft=chipScroll;syncCtlTop();requestAnimationFrame(syncCtlTop)}catch(e){}}}
 /* 선택한 조건 표시(마커·구간)의 투명도: 지도 오른쪽 슬라이더로 조절, 기본 0.55 */
 const COND_OP=.55;
 function applyCondOpacity(){
