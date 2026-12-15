@@ -5547,6 +5547,7 @@ function initMap(tiles){
  }
  const surroundings=map.createPane('candidateSurroundings');surroundings.style.zIndex=390;surroundings.style.pointerEvents='none';
  routeLayer=L.layerGroup().addTo(map);lampLayer=L.layerGroup().addTo(map);pinLayer=L.layerGroup().addTo(map);
+ map.on('zoomend',placeWalkLabels);
  map.on('click',chooseMapPlace);return true}
 const ROUTE_COL={A:'#0878D1',B:'#E60018',C:'#FFC247',D:'#151515'};
 function drawMap(){
@@ -5561,12 +5562,13 @@ function drawMap(){
    const line=L.polyline(r.coords,{color:compare?(on?'#0878D1':'#98a3b8'):(ROUTE_COL[r.id]||'#0878D1'),weight:compare?(on?12:7):(on?10:5),opacity:on?1:(compare ? .85 : .32),lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
    if(compare)paintWalkSegments(r,on,palette);
    if(!on)[casing,line].forEach(p=>p.on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}));
-   if(!navLike){const rk=rank(),ix=rk.findIndex(x=>x.id===r.id),mid=r.coords[Math.floor(r.coords.length*(0.3+0.17*ix))];L.marker(mid,{icon:L.divIcon({className:'',html:`<div class="rtag ${on?'on':''}">${rlabel(r,ix)} ${fmtMin(r.time)}${MD()==='walk'&&S.limitSet&&r.extra>0?' · +'+r.extra+'분':''}</div>`,iconSize:null}),zIndexOffset:on?500:100}).on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}).addTo(routeLayer)}
+   if(!navLike){const rk=rank(),ix=rk.findIndex(x=>x.id===r.id),mid=r.coords[Math.floor(r.coords.length*(0.3+0.17*ix))];L.marker(mid,{walkLabel:compare?{dense:r.dense,rank:ix}:null,icon:L.divIcon({className:'',html:`<div class="rtag ${on?'on':''}">${rlabel(r,ix)} ${fmtMin(r.time)}${MD()==='walk'&&S.limitSet&&r.extra>0?' · +'+r.extra+'분':''}</div>`,iconSize:null}),zIndexOffset:on?500:100}).on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}).addTo(routeLayer)}
    if(!compare&&on&&S.lights&&!r.lampOK)r.runs.forEach(x=>L.polyline(x.coords,{color:x.c==='M'?'#FFC247':x.c==='R'?'#9CC8EB':'#151515',weight:8,opacity:1,lineCap:'butt'}).addTo(routeLayer));
    if(!compare&&on&&S.lights&&r.lampOK){const active=sc==='chat'?routeOverlayKeys():[],near=new Set(r.lampIdx.map(k=>allLampPts()[k]));
     if(!active.includes('lighting')&&!layerIsOn('조명'))new FacilityMarkers([...near],'lighting','조명').addTo(lampLayer);
     if(r.darkRun>=150&&r.darkAt)L.circleMarker(r.darkAt,{radius:9,color:'#151515',weight:2,fillColor:'#151515',fillOpacity:.35}).addTo(lampLayer)}
    if(on)r.gaps.forEach(x=>L.polyline(x.coords,{color:'#fff',weight:3,dashArray:'2 8',lineCap:'round'}).addTo(routeLayer))});
+  if(compare)placeWalkLabels();
  }
  if(!navLike)L.marker(S.start.ll,{icon:L.divIcon({className:'',html:'<div class="me"><i></i><b></b></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,zIndexOffset:900}).addTo(pinLayer);
  if(['home','map','saved'].includes(sc))drawSavedPlacePins(sc);
@@ -8619,6 +8621,25 @@ function drawCandidateLayers(routes,keys){
  }
 }
 function walkComparison(){return S.screen==='chat'&&MD()==='walk'}
+function placeWalkLabels(){
+ if(!walkComparison()||!S.routes?.length)return;
+ const tags=routeLayer.getLayers().filter(l=>l.options?.walkLabel).sort((a,b)=>a.options.walkLabel.rank-b.options.walkLabel.rank);
+ const taken=[S.start,S.dest].filter(Boolean).map(p=>({p:map.latLngToLayerPoint(p.ll),w:36,h:54}));
+ for(const tag of tags){
+  const {dense,rank}=tag.options.walkLabel,el=tag.getElement()?.firstElementChild;
+  if(!el||!dense?.length)continue;
+  const w=el.offsetWidth,h=el.offsetHeight;
+  const preferred=Math.min(.78,.28+.16*rank);
+  let best=null,score=Infinity;
+  for(let i=1;i<40;i++){
+   const fraction=i/40,point=dense[Math.round((dense.length-1)*fraction)],p=map.latLngToLayerPoint(point);
+   const overlap=taken.reduce((sum,b)=>sum+Math.max(0,(b.w+w)/2+5-Math.abs(p.x-b.p.x))*Math.max(0,(b.h+h)/2+5-Math.abs(p.y-b.p.y)),0);
+   const cost=overlap+Math.abs(fraction-preferred);
+   if(cost<score){score=cost;best={point,p,w,h}}
+  }
+  if(best){tag.setLatLng(best.point);taken.push(best)}
+ }
+}
 function walkPalette(){
  const keys=routeOverlayKeys();
  if((keys.includes('lighting')||keys.includes('dark'))&&S.routes?.some(r=>r.lampOK&&r.brt))
