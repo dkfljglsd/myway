@@ -840,7 +840,11 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rcd-t .route-pick-badge svg{width:11px;height:11px}
 .rfloat .cc.cc{background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .rfloat .cc.cc:is(.pref-positive,.pref-negative){background:color-mix(in srgb,var(--pref-light) 92%,transparent)!important}
-.rfloat .aibtn{background:#0878D1}
+.condition-strip{display:flex;align-items:center;padding-left:12px;min-height:40px}
+.condition-strip .aibtn{background:#0878D1;box-shadow:0 2px 8px #17273b30}
+.condition-strip .rfloat{flex:1;min-width:0;padding-inline:7px 12px!important;scroll-padding-inline:7px 12px;mask-image:linear-gradient(to right,transparent,#000 7px,#000 calc(100% - 12px),transparent)}
+.condition-next:not([hidden]){flex:none;display:grid;place-items:center;width:28px;height:28px;margin-right:12px;border-radius:50%;background:#fff;color:#34475b;box-shadow:0 2px 8px #17273b30}
+.condition-next.at-end svg{scale:-1 1}
 .rfloat .cc:focus-visible{outline:2px solid #075299;outline-offset:1px}
 .leaflet-marker-icon.candidate-camera{opacity:var(--cond-op,.55)}
 .leaflet-candidateSurroundings-pane .leaflet-marker-icon.candidate-camera{opacity:var(--cond-mk,.55)}
@@ -860,7 +864,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .cc-key-line.dark{border-top:4px dashed #151515}
 .cc-key-area{width:16px;height:13px;border:1px solid #B47700;background:#FFC24755;border-radius:4px}
 .cc-off .cc-key{filter:grayscale(1);opacity:.32}
-.rfloat:has(.cc-missing){gap:4px;padding-inline:12px!important}
+.rfloat:has(.cc-missing){gap:4px}
 .rfloat .cc.cc.cc-missing{display:inline-flex;align-items:center;gap:4px;min-height:28px;pointer-events:auto!important;cursor:pointer;background:#f9fafb!important;color:#505d6a!important;border:1px dashed #84909c!important}
 .cc-missing i{display:grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font:700 11px Georgia}
 .walk-key{display:flex;align-items:center;gap:11px;margin:0 12px 5px;padding:4px 9px;width:fit-content;max-width:calc(100% - 24px);flex-wrap:wrap;background:#fffffff2;border-radius:9px;color:#263649;font-size:12px;font-weight:600;box-shadow:0 1px 4px #17273b1a}
@@ -8240,7 +8244,7 @@ function recommendationReason(route){
 function resultsHTML(){
  const m=MD(),ac=m==='walk'||m==='bike';
  let h=`<div class="topbar"><div class="rbox"><button class="swp" data-act="swapDir" aria-label="출발·도착 바꾸기">${ic('swap',24,'#667580')}</button><div class="rrows"><div class="rrow" data-act="changeStart"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b></div></div><button class="viab" data-act="via" aria-label="경유지 추가">${ic('plus',22,'#99a2ad')}</button><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button><button class="ib sm" data-act="moreMenu" aria-label="더보기">${ic('more',22,'#667580')}</button></div></div>${mtabsHTML()}${m==='walk'&&S.routes?condOpacityHTML():''}</div>
- <div class="rbottom" id="rsheet">${m==='walk'?routeNotice()+(S.routes?.length?walkColorKey():''):''}<div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div><div id="cc-reason" class="cc-reason" role="status" hidden></div>`;
+ <div class="rbottom" id="rsheet">${m==='walk'?routeNotice()+(S.routes?.length?walkColorKey():''):''}<div class="condition-strip"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button><div class="rfloat">${ac?condRow():''}</div><button type="button" class="condition-next" hidden>${ic('back',16,'#34475b',180)}</button></div><div id="cc-reason" class="cc-reason" role="status" hidden></div>`;
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
   h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
@@ -8920,7 +8924,36 @@ function syncCtlTop(){
 }
 const ctlTopWatch=window.ResizeObserver?new ResizeObserver(()=>syncCtlTop()):null;
 for(const type of ['animationend','transitionend'])document.addEventListener(type,e=>{if(e.target.closest?.('.ui>.topbar,.ui>.ntop'))syncCtlTop()});
-{const drawScreen=render;render=function(options){const chipScroll=document.querySelector('.rfloat')?.scrollLeft;drawScreen(options);try{const row=document.querySelector('.rfloat');if(row&&chipScroll)row.scrollLeft=chipScroll;syncCtlTop();requestAnimationFrame(syncCtlTop)}catch(e){}}}
+let stripObserver;
+function setupConditionStrip(row){
+ stripObserver?.disconnect();
+ const next=row?.nextElementSibling;
+ if(!next?.matches('.condition-next'))return;
+ const update=()=>{
+  const end=row.scrollLeft+row.clientWidth>=row.scrollWidth-1;
+  next.classList.toggle('at-end',end);
+  next.setAttribute('aria-label',end?'처음 조건으로':'다음 조건 보기')
+ };
+ const measure=()=>{
+  const available=row.clientWidth+(next.hidden?0:next.offsetWidth+parseFloat(getComputedStyle(next).marginRight));
+  next.hidden=row.scrollWidth<=available+1;
+  update()
+ };
+ if(window.ResizeObserver){
+  stripObserver=new ResizeObserver(measure);
+  stripObserver.observe(row.parentElement)
+ }
+ measure();
+ row.addEventListener('scroll',update,{passive:true});
+ next.onclick=()=>{
+  const edge=row.getBoundingClientRect().right-12;
+  const chip=[...row.children].find(el=>el.getBoundingClientRect().right>edge);
+  const offset=chip?chip.getBoundingClientRect().left-row.getBoundingClientRect().left-7:0;
+  const left=next.classList.contains('at-end')?0:row.scrollLeft+(offset>1?offset:row.clientWidth-19);
+  row.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ };
+}
+{const drawScreen=render;render=function(options){const chipScroll=document.querySelector('.rfloat')?.scrollLeft;drawScreen(options);try{const row=document.querySelector('.rfloat');setupConditionStrip(row);if(row&&chipScroll)row.scrollLeft=chipScroll;syncCtlTop();requestAnimationFrame(syncCtlTop)}catch(e){}}}
 /* 선택한 조건 표시(마커·구간)의 투명도: 지도 오른쪽 슬라이더로 조절, 기본 0.55 */
 const COND_OP=.55;
 function applyCondOpacity(){
