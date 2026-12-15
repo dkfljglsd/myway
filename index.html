@@ -19,16 +19,14 @@
 <script>
 // A file tab may discover the local app, but never calls its AI endpoint directly.
 const launchParams=new URLSearchParams(location.search);
-const compareTrial=launchParams.get('compare')!=='0';
 const walkDemo=launchParams.get('demo')==='walk';
 const mywayLocalApp=(async()=>{
- if(location.protocol!=='file:'||window.self!==window.top||new URLSearchParams(location.search).has('offline'))return false;
+ if(location.protocol!=='file:'||window.self!==window.top||launchParams.has('offline'))return false;
  const base='http://localhost:8787/';
  try{
   const response=await fetch(base+'myway-local.txt',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(650)});
   if(response.ok&&await response.text()==='myway-local-v1'){
    const local=new URL(base);
-   if(!compareTrial)local.searchParams.set('compare','0');
    if(walkDemo)local.searchParams.set('demo','walk');
    location.replace(local.href);
    return true
@@ -873,8 +871,8 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rfloat:has(.cc-missing){gap:4px}
 .rfloat .cc.cc.cc-missing{display:inline-flex;align-items:center;gap:4px;min-height:28px;pointer-events:auto!important;cursor:pointer;background:#f9fafb!important;color:#505d6a!important;border:1px dashed #84909c!important}
 .cc-missing i{display:grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font:700 11px Georgia}
-.walk-key{display:flex;align-items:center;gap:11px;margin:0 12px 5px;padding:4px 9px;width:fit-content;max-width:calc(100% - 24px);flex-wrap:wrap;background:#fffffff2;border-radius:9px;color:#263649;font-size:12px;font-weight:600;box-shadow:0 1px 4px #17273b1a}
-.walk-key span{display:inline-flex;align-items:center;gap:4px}
+.walk-key{display:flex;align-items:center;gap:3px 8px;margin:0 12px 5px;padding:4px 9px;width:fit-content;max-width:calc(100% - 24px);flex-wrap:wrap;background:#fffffff2;border-radius:9px;color:#263649;font-size:12px;font-weight:600;box-shadow:0 1px 4px #17273b1a}
+.walk-key span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .walk-key span:before{content:'';width:14px;height:5px;border-radius:3px;background:var(--ink)}
 .cc-reason{margin:2px 12px 5px;padding:7px 10px;background:white;border-radius:9px;font-size:13px;color:#405064;overflow-wrap:anywhere;line-height:1.4}
 .cc-missing span{max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1092,7 +1090,6 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .cmp-more:not([hidden]){position:absolute;inset:auto 0 0;width:100%;height:32px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;background:#e5f2ff;color:#075da6;font-size:13px;font-weight:700;box-shadow:0 -5px 8px rgba(255,255,255,.92)}
 .cmp-more::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 .cmp-more:active{background:#cde6ff}
-.walk-key.multi{gap:3px 8px}.walk-key.multi span{white-space:nowrap}
 .leaflet-marker-icon.candidate-camera.in-focus{opacity:1!important;z-index:1000!important}
 .in-focus .map-symbol{outline:2px solid white;scale:1.13}
 .walk-key .emphasis{font-weight:800;text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:2px}
@@ -5605,7 +5602,7 @@ function drawMap(){
  const navLike=sc==='nav'||sc==='arrive',showR=['chat','nav','arrive'].includes(sc)&&S.routes;
  if(showR){
   const onId=navLike?S.chosen:S.sel;
-  const compare=walkComparison(),keys=compare&&compareTrial?comparisonKeys():null,palette=compare&&walkPalette(keys);
+  const compare=walkComparison(),keys=compare?comparisonKeys():null,palette=compare&&walkPalette(keys);
   const list=(navLike?S.routes.filter(r=>r.id===onId):S.routes).slice().sort((a,b)=>(a.id===onId)-(b.id===onId));
   list.forEach(r=>{const on=r.id===onId;
    if(keys)drawFacilityBands(r,on,keys,!!palette.bright);
@@ -7024,7 +7021,7 @@ function animateScreenContent(ui,sc,changed,oldScrim){
   setTimeout(()=>oldScrim.remove(),170)
  }
 }
-const metricListObserver=compareTrial&&window.ResizeObserver?new ResizeObserver(entries=>{
+const metricListObserver=window.ResizeObserver?new ResizeObserver(entries=>{
  for(const {target} of entries)updateMetricHint(target);
 }):null;
 function updateMetricHint(list){
@@ -7070,7 +7067,7 @@ function toggleRouteCards(cards){
  }
 }
 function syncRouteCards(cards,previous,reveal,motion){
- if(compareTrial)bindMetricLists(cards,previous);
+ bindMetricLists(cards,previous);
  if(!cards||!S.routes)return;
  cards.routeSet=S.routes;
  cards.routeSelection=S.sel;
@@ -7135,7 +7132,7 @@ function render({focusSearch=true,revealRoute=false}={}){
  if(S.devOpen)h+=`<div class="scrim" data-act="devClose"><div class="msheet dev"><div class="grab"><i></i></div>${devHTML()}<button class="rs" data-act="devClose">닫기</button></div></div>`;
  const previousCards=ui.querySelector('#rsheet .rcards');
  const cardState=previousCards&&previousCards.routeSet===S.routes?{
-  metrics:compareTrial?Object.fromEntries(Array.from(previousCards.querySelectorAll('.cmp-window .cmp-list'),list=>[list.closest('.rcd').dataset.id,list.scrollTop])):null,
+  metrics:Object.fromEntries(Array.from(previousCards.querySelectorAll('.cmp-window .cmp-list'),list=>[list.closest('.rcd').dataset.id,list.scrollTop])),
   offset:previousCards.scrollLeft,selection:previousCards.routeSelection,revealing:previousCards.revealingRoute
  }:null;
  const previousTab=ui.querySelector('.tab-indicator');
@@ -7508,7 +7505,7 @@ document.addEventListener('click',async e=>{
   case 'condMap':
   case 'mapOverlay':{
    const on=!routeOverlayKeys().includes(v);
-   if(compareTrial&&activeMetric()){clearTimeout(metricTimer);metricFocus=null}
+   if(activeMetric()){clearTimeout(metricTimer);metricFocus=null}
    S.overlayOverride={...S.overlayOverride,[v]:on};
    try{ensureElev()}catch(_){}render();
    if(a==='condMap'){
@@ -7606,7 +7603,7 @@ usePrefs(next);
    break
   }
   case 'markMetric':{
-   if(!compareTrial||!walkComparison()||!metricAvailable(v))break;
+   if(!walkComparison()||!metricAvailable(v))break;
    setMetricFocus(activeMetric()===v?'':v);break
   }
   case 'selRoute':{
@@ -7818,12 +7815,13 @@ function facilitiesNearRoute(r){
 }
 function attachOurs(rs){const O=OURS();
  rs.forEach(r=>{const d=r.dense;if(!d.every(oursIn)){r.cctvShare=r.accM=r.stairM=r.restN=null;return}
-  const marks=compareTrial?(r.metricRanges={cctv:{rg:[]},acc:{rg:[]},stairs:{rg:[]}}):null;
+  const marks={cctv:{rg:[]},acc:{rg:[]},stairs:{rg:[]}};
+  r.metricRanges=marks;
   let cc=0,accM=0,stM=0;
   for(let i=0;i<d.length;i++){const p=d[i],seg=i?hav(d[i-1],p):0;
-   if(oursNear(O.gC,p,30).length){cc++;if(marks&&i)rangesAdd(marks.cctv,i)}
-   if(O.acc.some(a=>hav(p,a)<=a[2])){accM+=seg;if(marks&&i)rangesAdd(marks.acc,i)}
-   if(OURS_RAW.steps.some(s=>Math.abs(s[0]-p[0])<.0006&&dPS(p,s)<=10)){stM+=seg;if(marks&&i)rangesAdd(marks.stairs,i)}
+   if(oursNear(O.gC,p,30).length){cc++;if(i)rangesAdd(marks.cctv,i)}
+   if(O.acc.some(a=>hav(p,a)<=a[2])){accM+=seg;if(i)rangesAdd(marks.acc,i)}
+   if(OURS_RAW.steps.some(s=>Math.abs(s[0]-p[0])<.0006&&dPS(p,s)<=10)){stM+=seg;if(i)rangesAdd(marks.stairs,i)}
   }
   const facilities=facilitiesNearRoute(r);
   r.cctvShare=Math.round(cc/d.length*100);r.accM=Math.round(accM);r.stairM=Math.round(stM);r.restN=facilities.rest.length})}
@@ -7948,9 +7946,9 @@ function oursMapChips(){
 function addAccidentArea(group,region,candidate=false){
  const center=region.slice(0,2),label=`사고다발구역 · ${region[3]} · ${region[4]}`;
  const style=candidate?{pane:'candidateSurroundings',interactive:false,color:'#B47700',opacity:.5,fillColor:'#FFC247',fillOpacity:.14}:{color:'#E60018',fillColor:'#E60018',fillOpacity:.12};
- if(candidate&&compareTrial&&activeMetric()==='acc')Object.assign(style,{opacity:1,fillOpacity:.38});
+ if(candidate&&activeMetric()==='acc')Object.assign(style,{opacity:1,fillOpacity:.38});
  L.circle(center,{...style,radius:region[2],weight:1.5}).bindTooltip(label).addTo(group);
- if(!candidate||!compareTrial)L.marker(center,{icon:symbolIcon('acc'),title:label,alt:label,keyboard:false,interactive:!candidate}).bindTooltip(label).addTo(group)
+ if(!candidate)L.marker(center,{icon:symbolIcon('acc'),title:label,alt:label,keyboard:false}).bindTooltip(label).addTo(group)
 }
 function toiletLayer(){
  const group=L.layerGroup(),icon=symbolIcon('toilet');
@@ -8434,17 +8432,17 @@ function cardBody(r,i){const m=MD(),lit=r.lampOK?`밝은 구간 ${r.litShare}%`:
  return `<div class="rcd-time">${timeBig(r.time)}</div><div class="rcd-m">${r.km}km · ${Math.round(r.len/0.72).toLocaleString()}걸음</div><div class="rcd-m2">방향 전환 ${r.turns}회 · ${lit}${r.gain!=null?` · 오르막 ${r.gain}m`:''}${r.extra?` · +${r.extra}분`:''}</div>${spark(r)}${barHTML(r)}`}
 // Compare the same rounded minutes shown on the cards. Ranking still uses route data.
 function displayExtraMinutes(r){
- return compareTrial&&MD()==='walk'&&S.routes?.length?r.time-fastestCandidate().time:r.extra;
+ return MD()==='walk'&&S.routes?.length?r.time-fastestCandidate().time:r.extra;
 }
 function recommendationReason(route){
  const base=fastestCandidate();
  const improvement=MD()==='walk'&&routeComparison(route,base).find(row=>row.tone==='better');
- if(compareTrial&&improvement){
+ if(improvement){
   const {axis,change,label}=improvement;
   const ratio=label.includes('큰길')?'큰길':axis==='bright'?'밝은 길(추정)':label==='이면도로'?label:'';
   if(ratio)return `최단보다 ${ratio} 비율이 ${change.slice(1)} ${change.startsWith('+')?'높아요':'낮아요'}`;
+  return `최단 대비 ${label} ${change}`;
  }
- if(improvement)return `최단 대비 ${improvement.label} ${improvement.change}`;
  if(route.learnedReason)return '이전에 고른 길 취향을 반영했어요.';
  if(route.dur===base.dur)return '후보 중 예상 시간이 가장 짧아요.';
  return '';
@@ -8456,7 +8454,7 @@ function resultsHTML(){
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
   h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:m==='walk'?walkingProgress(S.loading?S.walkStage:1,S.loading?S.loadMsg:'도보 경로를 찾는 중…'):`<div class="skel" role="status" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
- const summary=compareTrial&&m==='walk',folded=summary?!S.walkExpanded:S.cardsFold;
+ const summary=m==='walk',folded=summary?!S.walkExpanded:S.cardsFold;
  h+=`<div class="rcards${summary?' walk-summary':''}${folded?' folded':''}">${rs.map((r,i)=>{
   const on=r.id===S.sel,pick=i===0;
   const heading=pick?`<strong class="route-pick-badge">${ic('spark',13)}추천 경로</strong>`:`<span>${esc(rlabel(r,i))}</span>`;
@@ -8520,7 +8518,7 @@ function refStats(r){
   const rows=metrics.map(({axis,label,value,change,tone})=>
    `<div class="cmp-row">${sIc(statIcons[axis]||ICP.pin,'currentColor',15)}<span>${esc(label)}</span><b>${metricValue(axis,label,value)}</b>${r.id===base.id?'':`<small class="${tone}">${change}</small>`}</div>`).join('');
   const list=`<div class="rcd-stats cmp-list">${rows}</div>`;
-  const details=compareTrial?`<div class="cmp-window">${list}<button type="button" class="cmp-more" data-act="moreMetrics" hidden></button></div>`:list;
+  const details=`<div class="cmp-window">${list}<button type="button" class="cmp-more" data-act="moreMetrics" hidden></button></div>`;
   return `${hardStairs()&&r.stairM>0?`<div class="rcd-bad">계단 ${r.stairM}m 포함</div>`:''}<div class="cmp-title"><b>${title}</b><small>${esc(time.replace(/^최단 대비\s*/,''))}</small></div>${details}${briefRow(metrics.map(({axis,value})=>[axis,value]))}`
  }
 
@@ -8589,7 +8587,7 @@ function cardChips(r){const c=[];
 const barSlim=r=>barHTML(r).replace(/<div class="mleg">.*?<\/div>/,'');
 function cardBody(r,i){const m=MD(),lit=r.lampOK?`밝은 구간 ${r.litShare}%`:`큰길 ${r.main}%`,ex=r.extra?` · +${r.extra}분`:'',gn=r.gain!=null?` · 오르막 ${r.gain}m`:'';
  const extra=displayExtraMinutes(r);
- const delta=compareTrial&&m==='walk'&&S.routes?.length>1&&extra>0?`<span class="walk-delta">최단 대비 +${extra}분</span>`:'';
+ const delta=m==='walk'&&S.routes?.length>1&&extra>0?`<span class="walk-delta">최단 대비 +${extra}분</span>`:'';
  const T=(mn,x)=>`<div class="rcd-time">${timeBig(mn)}${delta}<span class="rcd-km">${x}</span></div>`;
  if(m==='bus'){const f=d=>{const h=d.getHours();return `${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`},now=new Date(),eta=new Date(Date.now()+r.time*60000);
   const parts=[];let wd=false;r.legs.forEach(l=>{if(l.type==='ride'&&!wd){parts.push({t:'wait',min:r.wait});wd=true}parts.push(l)});
@@ -8639,7 +8637,7 @@ function createFacilityMarkers(){return L.Layer.extend({
  paint(){
   const m=this._map,bounds=m.getBounds().pad(.08),zoom=m.getZoom(),cells=new Set();
   this.group.clearLayers();
-  const candidate=compareTrial&&this.pane==='candidateSurroundings';
+  const candidate=this.pane==='candidateSurroundings';
   if(candidate&&this.key==='lighting'&&zoom<16)return;
   const grid=candidate&&zoom<18?(zoom<16?48:zoom<17?36:25):17;
   for(const p of this.points){
@@ -8648,7 +8646,7 @@ function createFacilityMarkers(){return L.Layer.extend({
    if(cells.has(cell))continue;cells.add(cell);
    const label=typeof this.tip==='function'?this.tip(p):this.tip;
    const marker=L.marker(p.slice(0,2),{pane:this.pane,icon:this.icon,keyboard:false,interactive:this.pane==='markerPane',title:label,alt:label}).bindTooltip(label).addTo(this.group);
-   if(compareTrial&&activeMetric()===this.key&&(candidate||this.key==='turn'))marker.getElement()?.classList.add('in-focus')
+   if(activeMetric()===this.key&&(candidate||this.key==='turn'))marker.getElement()?.classList.add('in-focus')
   }
  }
 })}
@@ -8699,7 +8697,7 @@ const COND_OVERLAY={toilet:'toilet',awayToilet:'toilet',quiet:'major',noisy:'maj
 function condOverlay(k){return k==='bright'?'lighting':COND_OVERLAY[k]}
 function overlayName(key){return OVL[key].label.split(' · ')[0]}
 function conditionSymbol(key){
- if(compareTrial&&key==='stairs')return '<span class="cc-key-line ticks" style="--ink:'+OVL.stairs.color+'"></span>';
+ if(key==='stairs')return '<span class="cc-key-line ticks" style="--ink:'+OVL.stairs.color+'"></span>';
  if(key==='acc')return '<span class="cc-key-area"></span>';
  if(markerColors[key])return symbolBadge(key);
  return `<span class="cc-key-line ${key}" style="--stroke:${OVL[key].color}"></span>`
@@ -8715,7 +8713,7 @@ function routeOverlayKeys(){
  const features=COND_OVERLAY;
  const enabled=new Set(Object.keys(S.conds).filter(k=>S.conds[k]>0).map(k=>features[k]).filter(Boolean));
  if((S.conds.crowd||S.conds.busy)&&S.routes?.some(r=>!r.poiOK))enabled.add('major');
- if(S.conds.bright||S.conds.dark&&(!compareTrial||S.overlayOverride?.dark!==false))enabled.add('lighting');
+ if(S.conds.bright||S.conds.dark&&S.overlayOverride?.dark!==false)enabled.add('lighting');
  for(const [key,on] of Object.entries(S.overlayOverride||{})){if(on)enabled.add(key);else enabled.delete(key)}
  return [...enabled]
 }
@@ -8812,7 +8810,7 @@ function crimeHighlightLayer(routes=[]){
 function drawCandidateLayers(routes,keys){
  const enabled=k=>keys.includes(k)&&!layerIsOn(nearbyLayers[k]);
  const opts={pane:'candidateSurroundings',interactive:false};
- if(enabled('crime')){const layer=crimeHighlightLayer(routes);if(compareTrial)layer.setOpacity(activeMetric()==='crime'?1:.48);layer.addTo(routeLayer)}
+ if(enabled('crime')){const layer=crimeHighlightLayer(routes);layer.setOpacity(activeMetric()==='crime'?1:.48);layer.addTo(routeLayer)}
  if(enabled('acc'))for(const region of OURS().acc){
   if(routes.some(r=>r.dense.some((p,i)=>i&&dPS(region,[...r.dense[i-1],...p])<=candidateRadius+region[2])))
    addAccidentArea(routeLayer,region,true)
@@ -8822,12 +8820,12 @@ function drawCandidateLayers(routes,keys){
   if(!enabled(key))continue;
   const lines=items(key).map(v=>v.pt?[v.a,v.b]:[v.slice(0,2),v.slice(2,4)]);
   if(key!=='stairs')for(const r of routes)if(!r.roadContext)lines.push(...(r.runs||[]).filter(x=>x.c===(key==='major'?'M':'R')).map(x=>x.coords));
-  if(lines.length)L.polyline(lines,{...opts,color:OVL[key].color,weight:key==='stairs'?6:5,opacity:compareTrial ? .4 : .75}).addTo(routeLayer)
+  if(lines.length)L.polyline(lines,{...opts,color:OVL[key].color,weight:key==='stairs'?6:5,opacity:.4}).addTo(routeLayer)
  }
  if(enabled('dark'))for(const r of routes){const lines=darkFx(r).rg.map(([a,b])=>r.dense.slice(a,b+1));if(lines.length)L.polyline(lines,{...opts,color:'#151515',weight:14,dashArray:'4 6',opacity:.65}).addTo(routeLayer)}
  for(const key of ['lighting','shops','turn','cctv','bell','rest','toilet']){
   if(!enabled(key))continue;
-  const points=key==='turn'?routes.flatMap(r=>r.steps.filter(s=>TURNT.has(s.type)&&TURNM.has(s.mod)).map(s=>r.dense[Math.max(0,r.dcum.findIndex(n=>n>=s.start))])):key==='rest'&&compareTrial&&activeMetric()==='rest'?[...new Set(routes.flatMap(r=>facilitiesNearRoute(r).rest))]:items(key);
+  const points=key==='turn'?routes.flatMap(r=>r.steps.filter(s=>TURNT.has(s.type)&&TURNM.has(s.mod)).map(s=>r.dense[Math.max(0,r.dcum.findIndex(n=>n>=s.start))])):key==='rest'&&activeMetric()==='rest'?[...new Set(routes.flatMap(r=>facilitiesNearRoute(r).rest))]:items(key);
   new FacilityMarkers(points,key,key==='toilet'?p=>'화장실 · '+p[2]:OVL[key].label,key==='turn'?'markerPane':opts.pane).addTo(routeLayer)
  }
 }
@@ -8890,7 +8888,6 @@ function setMetricFocus(key){
  },4000)
 }
 function metricValue(axis,label,value){
- if(!compareTrial)return value;
  const aliases={quiet:'major',main:S.conds.sideRoad?'side':'major',turns:'turn',crowd:S.routes.every(r=>r.poiOK)?'shops':'major'};
  const key=aliases[axis]||axis;
  if(!metricAvailable(key))return value;
@@ -8937,17 +8934,15 @@ function drawFacilityBands(r,on,keys,hasLighting){
   L.polyline(lines,{...opts,weight,opacity:focus&&focus!==key ? .42 : on||focus===key ? 1 : .83,className:'reach-band '+key}).addTo(routeLayer)
  }
 }
-function walkPalette(active){
- const keys=compareTrial?[...(active||comparisonKeys())]:routeOverlayKeys();
- if((keys.includes('lighting')||keys.includes('dark'))&&S.routes?.some(r=>r.lampOK&&r.brt))
+function walkPalette(keys=comparisonKeys()){
+ if((keys.has('lighting')||keys.has('dark'))&&S.routes?.some(r=>r.lampOK&&r.brt))
   return {bright:[LC.bright,'밝음 추정'],dark:[LC.dark,'어두움 추정']};
  return {M:[OVL.major.color,'큰길'],R:[OVL.side.color,'이면도로'],P:['#008875','보행로 추정']}
 }
 function walkColorKey(){
- const palette=walkPalette(),entries=Object.values(palette);
- if(S.routes.some(r=>palette.bright?!r.lampOK||!r.brt:!r.roadClasses||r.roadClasses.includes('U')))entries.push([LC.gap,'미확인']);
- if(!compareTrial)return '<div class="walk-key" aria-label="경로 구간 색상">'+entries.map(([color,label])=>`<span style="--ink:${color}">${label}</span>`).join('')+'</div>';
  const keys=comparisonKeys(),focus=activeMetric();
+ const palette=walkPalette(keys),entries=Object.values(palette);
+ if(S.routes.some(r=>palette.bright?!r.lampOK||!r.brt:!r.roadClasses||r.roadClasses.includes('U')))entries.push([LC.gap,'미확인']);
  const item=(color,label,key,style='')=>`<span class="${style}${focus&&focus===key?' emphasis':''}" style="--ink:${color}">${label}</span>`;
  const ids={M:'major',R:'side'};
  const code=Object.keys(palette);
@@ -8958,7 +8953,7 @@ function walkColorKey(){
  }
  for(const key of ['cctv','bell'])if(keys.has(key))html+=item(metricColor(key),metricNames[key],key,'reach');
  if(['turn','rest','toilet','shops'].includes(focus))html+=item(metricColor(focus),metricNames[focus],focus,'facility-name');
- return '<div class="walk-key multi" aria-label="경로 구간 표시">'+html+'</div>'
+ return '<div class="walk-key" aria-label="경로 구간 표시">'+html+'</div>'
 }
 function paintWalkSegments(r,on,palette,keys){
  const d=r.dense;
@@ -8973,13 +8968,13 @@ function paintWalkSegments(r,on,palette,keys){
   lines.get(type).push(d.slice(start-1,end))
  }
  for(const [type,segments] of lines){
-  const key=({M:'major',R:'side'})[type]||type,emphasize=compareTrial&&activeMetric()===key;
+  const key=({M:'major',R:'side'})[type]||type,emphasize=activeMetric()===key;
   L.polyline(segments,{color:palette[type]?.[0]||LC.gap,weight:emphasize?(on?9:5):on?7:4,opacity:emphasize||on?1:.85,lineCap:'butt',lineJoin:'round',interactive:false,className:'walk-segment'}).addTo(routeLayer)
  }
- if(keys)stairTicks(r,on,keys);
+ stairTicks(r,on,keys);
 }
 function drawOvl(){
- const keys=walkComparison()&&S.routes?(compareTrial?[...comparisonKeys()]:routeOverlayKeys()):[];
+ const keys=walkComparison()&&S.routes?[...comparisonKeys()]:[];
  if(!keys.length)return;
  drawCandidateLayers(S.routes,keys);
  const r=route(S.sel);if(r?.dense)keys.filter(k=>!nearbyLayers[k]).forEach(k=>drawOne(r,k))
@@ -8988,7 +8983,7 @@ function drawOne(r,k){const o=OVL[k],f=fxOf(r,k);
  if(!f)return;
  f.rg.forEach(([s,e])=>{if(e>s)L.polyline(r.dense.slice(s,e+1),{color:o.color,weight:o.weight||10,dashArray:o.dash||null,lineCap:'round',interactive:false}).addTo(routeLayer)});
  (f.pts||[]).forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1.5,fillColor:o.color,fillOpacity:1,interactive:false}).addTo(routeLayer))}
-function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+(compareTrial&&walkComparison()&&S.routes?.length?walkColorKey()+'<div class="lg-r">파란 테두리는 선택한 경로예요. 시설 아이콘은 등록 위치예요. 바깥쪽 파란 띠는 CCTV 30m 이내, 빨간 띠는 비상벨 50m 이내 구간이에요. 두 조건이 겹치면 빨간 띠가 더 바깥쪽에 표시돼요.</div>':legendHTML());if(MD()!=='walk')return legend;const r=route(S.sel);
+function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+(walkComparison()&&S.routes?.length?walkColorKey()+'<div class="lg-r">파란 테두리는 선택한 경로예요. 시설 아이콘은 등록 위치예요. 바깥쪽 파란 띠는 CCTV 30m 이내, 빨간 띠는 비상벨 50m 이내 구간이에요. 두 조건이 겹치면 빨간 띠가 더 바깥쪽에 표시돼요.</div>':legendHTML());if(MD()!=='walk')return legend;const r=route(S.sel);
  const chips=nearby=>Object.entries(OVL).filter(([k])=>!!nearbyLayers[k]===nearby).map(([k,o])=>`<button class="lg-ov${routeOverlayKeys().includes(k)?' on':''}" data-act="mapOverlay" data-v="${k}" aria-pressed="${routeOverlayKeys().includes(k)}">${symbolShape(k)?symbolBadge(k):`<i class="lg-dot" style="background:${o.color}"></i>`}${o.label}</button>`).join('');
  const sum=r?routeOverlayKeys().filter(k=>OVL[k]).map(k=>`<div class="lg-r">${symbolShape(k)?symbolBadge(k):`<i class="lg-l" style="background:${OVL[k].color}"></i>`}<span>${ovSummary(r,k)}</span></div>`).join(''):'';
  return '<h3>경로에서 150m 이내</h3><div class="lg-ovs">'+chips(true)+'</div><h3>선택한 경로</h3><div class="lg-ovs">'+chips(false)+'</div>'+(sum&&'<h3>지금 켜 둔 표시</h3>'+sum)+legend}
