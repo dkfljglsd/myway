@@ -1061,6 +1061,13 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .metric-value[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 18%,white);box-shadow:inset 0 -3px var(--ink);color:#152335;text-decoration:none}
 .cmp-window{position:relative}
 .rcards.folded .cmp-window{display:none}
+.walk-delta{display:none}
+.rcards.walk-summary.folded .rcd-brief{display:none}
+.rcards.walk-summary.folded .route-pick-reason{display:block!important}
+.walk-summary.folded .rcd{padding-bottom:10px!important}
+.walk-summary.folded .walk-delta{display:inline-block;margin-left:8px;color:#54636e;font-size:13px;font-weight:600;white-space:nowrap}
+.walk-summary.folded .rcd:not(.is-recommended) .route-pick-reason{color:#405366;background:rgba(229,236,241,.8)}
+.walk-summary:not(.folded) .rcd:not(.is-recommended) .route-pick-reason{display:none}
 .rcd .cmp-window .cmp-list{max-height:134px;gap:2px;overscroll-behavior-y:contain;scroll-padding-bottom:34px}
 .cmp-window .cmp-row{min-height:32px}
 .cmp-window .metric-value{min-width:42px;min-height:32px}
@@ -5589,7 +5596,7 @@ function drawMap(){
    const line=L.polyline(r.coords,{color:compare?(on?'#0878D1':'#98a3b8'):(ROUTE_COL[r.id]||'#0878D1'),weight:compare?(on?12:7):(on?10:5),opacity:on?1:(compare ? .85 : .32),lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
    if(compare)paintWalkSegments(r,on,palette,keys);
    if(!on)[casing,line].forEach(p=>p.on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}));
-   if(!navLike){const rk=rank(),ix=rk.findIndex(x=>x.id===r.id),mid=r.coords[Math.floor(r.coords.length*(0.3+0.17*ix))];L.marker(mid,{walkLabel:compare?{dense:r.dense,rank:ix}:null,icon:L.divIcon({className:'',html:`<div class="rtag ${on?'on':''}">${rlabel(r,ix)} ${fmtMin(r.time)}${MD()==='walk'&&S.limitSet&&r.extra>0?' · +'+r.extra+'분':''}</div>`,iconSize:null}),zIndexOffset:on?500:100}).on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}).addTo(routeLayer)}
+   if(!navLike){const extra=displayExtraMinutes(r),rk=rank(),ix=rk.findIndex(x=>x.id===r.id),mid=r.coords[Math.floor(r.coords.length*(0.3+0.17*ix))];L.marker(mid,{walkLabel:compare?{dense:r.dense,rank:ix}:null,icon:L.divIcon({className:'',html:`<div class="rtag ${on?'on':''}">${rlabel(r,ix)} ${fmtMin(r.time)}${MD()==='walk'&&S.limitSet&&extra>0?' · +'+extra+'분':''}</div>`,iconSize:null}),zIndexOffset:on?500:100}).on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}).addTo(routeLayer)}
    if(!compare&&on&&S.lights&&!r.lampOK)r.runs.forEach(x=>L.polyline(x.coords,{color:x.c==='M'?'#FFC247':x.c==='R'?'#9CC8EB':'#151515',weight:8,opacity:1,lineCap:'butt'}).addTo(routeLayer));
    if(!compare&&on&&S.lights&&r.lampOK){const active=sc==='chat'?routeOverlayKeys():[],near=new Set(r.lampIdx.map(k=>allLampPts()[k]));
     if(!active.includes('lighting')&&!layerIsOn('조명'))new FacilityMarkers([...near],'lighting','조명').addTo(lampLayer);
@@ -5929,6 +5936,7 @@ function renderChat(scroll=true){
  }
  if(scroll)log.scrollTop=log.scrollHeight}
 async function findRoutes(){
+ S.walkExpanded=false;
  S.guideHistory=LS.get(K('trips'),[]);
  S.loading=true;S.loadMsg='실제 도보 경로를 찾는 중…';S.err=null;S.routes=null;S.poiState='none';renderChat();drawMap();
  const rs=await fetchRoutes(S.start.ll,S.dest.ll);
@@ -7480,9 +7488,11 @@ usePrefs(next);
    S.dest=d;S.destText=d.name;S.routes=null;S.sel=null;S.step='input';go('home');break}
   case 'tab':{if(v==='home')go('home');else if(v==='map'){if(S.screen!=='map')go('map',{keepMapView:true})}else if(v==='my')openMy();else if(v==='saved'){if(S.screen!=='saved'){S.savedBackTo=S.screen;changeSavedScreen('saved')}}else if(v==='go'){if(S.dest&&S.routes)go('chat');else{S.q='';S.sres=null;go('search')}}break}
   case 'foldCards':{
-   S.cardsFold=!S.cardsFold;
-   const cards=el.closest('.rcards');cards.classList.toggle('folded',S.cardsFold);
-   cards.querySelectorAll('.rcd-fold').forEach(b=>{b.setAttribute('aria-expanded',String(!S.cardsFold));b.setAttribute('aria-label',S.cardsFold?'경로 정보 펼치기':'경로 정보 접기')});
+   const cards=el.closest('.rcards'),folded=cards.classList.toggle('folded');
+   if(cards.classList.contains('walk-summary'))S.walkExpanded=!folded;
+   else S.cardsFold=folded;
+   cards.querySelectorAll('.rcd-fold').forEach(b=>{b.setAttribute('aria-expanded',String(!folded));b.setAttribute('aria-label',folded?'경로 정보 펼치기':'경로 정보 접기')});
+
    break
   }
   case 'moreMetrics':{
@@ -8299,9 +8309,18 @@ function cardBody(r,i){const m=MD(),lit=r.lampOK?`밝은 구간 ${r.litShare}%`:
  if(m==='car')return `<div class="rcd-time">${timeBig(r.time)}</div><div class="rcd-m">${r.km}km · 통행료 정보 없음</div><div class="rcd-m2">큰길 ${r.main}% · 실시간 교통은 반영되지 않았어요</div>`;
  if(m==='bike')return `<div class="rcd-time">${timeBig(r.time)}</div><div class="rcd-m">${r.km}km${r.gain!=null?' · 오르막 '+r.gain+'m':''}</div><div class="rcd-m2">방향 전환 ${r.turns}회 · ${lit}${r.extra?` · +${r.extra}분`:''}</div>${spark(r)}`;
  return `<div class="rcd-time">${timeBig(r.time)}</div><div class="rcd-m">${r.km}km · ${Math.round(r.len/0.72).toLocaleString()}걸음</div><div class="rcd-m2">방향 전환 ${r.turns}회 · ${lit}${r.gain!=null?` · 오르막 ${r.gain}m`:''}${r.extra?` · +${r.extra}분`:''}</div>${spark(r)}${barHTML(r)}`}
+// Compare the same rounded minutes shown on the cards. Ranking still uses route data.
+function displayExtraMinutes(r){
+ return compareTrial&&MD()==='walk'&&S.routes?.length?r.time-fastestCandidate().time:r.extra;
+}
 function recommendationReason(route){
  const base=fastestCandidate();
  const improvement=MD()==='walk'&&routeComparison(route,base).find(row=>row.tone==='better');
+ if(compareTrial&&improvement){
+  const {axis,change,label}=improvement;
+  const ratio=label.includes('큰길')?'큰길':axis==='bright'?'밝은 길(추정)':label==='이면도로'?label:'';
+  if(ratio)return `최단보다 ${ratio} 비율이 ${change.slice(1)} ${change.startsWith('+')?'높아요':'낮아요'}`;
+ }
  if(improvement)return `최단 대비 ${improvement.label} ${improvement.change}`;
  if(route.learnedReason)return '이전에 고른 길 취향을 반영했어요.';
  if(route.dur===base.dur)return '후보 중 예상 시간이 가장 짧아요.';
@@ -8314,14 +8333,16 @@ function resultsHTML(){
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
   h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
- const reason=recommended&&rs.length>1?recommendationReason(recommended):'';
- h+=`<div class="rcards${S.cardsFold?' folded':''}">${rs.map((r,i)=>{
+ const summary=compareTrial&&m==='walk',folded=summary?!S.walkExpanded:S.cardsFold;
+ h+=`<div class="rcards${summary?' walk-summary':''}${folded?' folded':''}">${rs.map((r,i)=>{
   const on=r.id===S.sel,pick=i===0;
   const heading=pick?`<strong class="route-pick-badge">${ic('spark',13)}추천 경로</strong>`:`<span>${esc(rlabel(r,i))}</span>`;
-  const detail=pick&&reason?`<p class="route-pick-reason">${esc(reason)}</p>`:'';
+  let reason=(pick||summary)&&rs.length>1?recommendationReason(r):'';
+  if(summary&&!reason)reason=rs.length===1?'검색된 도보 경로가 하나예요.':pick?'요청한 조건을 종합해 골랐어요.':r.km+'km · '+Math.round(r.len/0.72).toLocaleString()+'걸음';
+  const detail=reason?`<p class="route-pick-reason">${esc(reason)}</p>`:'';
   return `<div class="rcd ${on?'on':''} ${pick?'is-recommended':''}" data-act="selRoute" data-id="${r.id}" aria-current="${on}">
    <div class="rcd-t">${heading}</div>
-   <button class="rcd-fold" data-act="foldCards" aria-expanded="${!S.cardsFold}" aria-label="${S.cardsFold?'경로 정보 펼치기':'경로 정보 접기'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+   <button class="rcd-fold" data-act="foldCards" aria-expanded="${!folded}" aria-label="${folded?'경로 정보 펼치기':'경로 정보 접기'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
    ${cardBody(r,i)}${detail}
    ${on?'<button class="lk" data-act="routeWhy">왜 이 길인가요?</button>':''}
   </div>`
@@ -8357,7 +8378,7 @@ function conditionEvidence(r,k){
    case 'quiet':return measure('소음 추정 · 큰길',r.main,'%');
    case 'crowd':return r.poiOK&&r.dlen>0?measure('혼잡 추정 · 주변 업소',Math.round(r.poiN*1000/r.dlen),'곳/km'):measure('혼잡 추정 · 큰길',r.main,'%');
    case 'turns':return measure('방향 전환',r.turns,'회');
-   case 'fast':return '최단 대비 +'+r.extra+'분'+(S.limitSet?' · 허용 '+S.limit+'분':'');
+   case 'fast':return '최단 대비 +'+displayExtraMinutes(r)+'분'+(S.limitSet?' · 허용 '+S.limit+'분':'');
    case 'cctv':return measure('CCTV 주변',r.cctvShare,'%');
    case 'acc':return measure('사고다발구역',r.accM,'m');
    case 'stairs':return r.stairM===0?'등록 계단 없음':measure('등록 계단',r.stairM,'m');
@@ -8444,7 +8465,9 @@ function cardChips(r){const c=[];
  return '<div class="rcd-chips">'+c.map(([x,k])=>`<span class="rcd-chip ${k}">${x}${k==='est'?'<i>추정</i>':''}</span>`).join('')+'</div>'}
 const barSlim=r=>barHTML(r).replace(/<div class="mleg">.*?<\/div>/,'');
 function cardBody(r,i){const m=MD(),lit=r.lampOK?`밝은 구간 ${r.litShare}%`:`큰길 ${r.main}%`,ex=r.extra?` · +${r.extra}분`:'',gn=r.gain!=null?` · 오르막 ${r.gain}m`:'';
- const T=(mn,x)=>`<div class="rcd-time">${timeBig(mn)}<span class="rcd-km">${x}</span></div>`;
+ const extra=displayExtraMinutes(r);
+ const delta=compareTrial&&m==='walk'&&S.routes?.length>1&&extra>0?`<span class="walk-delta">최단 대비 +${extra}분</span>`:'';
+ const T=(mn,x)=>`<div class="rcd-time">${timeBig(mn)}${delta}<span class="rcd-km">${x}</span></div>`;
  if(m==='bus'){const f=d=>{const h=d.getHours();return `${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`},now=new Date(),eta=new Date(Date.now()+r.time*60000);
   const parts=[];let wd=false;r.legs.forEach(l=>{if(l.type==='ride'&&!wd){parts.push({t:'wait',min:r.wait});wd=true}parts.push(l)});
   return T(r.time,`${f(now)} - ${f(eta)}`)+`<div class="tseg">${parts.map(p=>p.t==='wait'?`<i class="tsg w" style="flex:${p.min}"></i>`:p.type==='walk'?`<i class="tsg k" style="flex:${Math.max(p.min,2)}">${p.min}</i>`:`<i class="tsg ${p.mode==='subway'?'s':'b'}" style="flex:${Math.max(p.min*1.4,4)}">${ic('bus',13,'#fff')} ${p.min}분</i>`).join('')}</div><div class="rcd-m2"><b>${esc(r.line.ref)}</b> ${esc(r.line.from)} → ${esc(r.line.to)} · ${r.line.stops}정거장</div>`}
