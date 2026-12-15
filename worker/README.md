@@ -11,6 +11,15 @@ node --test worker.test.mjs
 npx wrangler@4 deploy --dry-run --outdir .wrangler/check
 ```
 
+## Windows에서 지도와 GPT 실행
+
+저장소의 MYWAY.cmd를 더블클릭한다. Node.js 22.12 이상과 npm이 필요하다. 처음에는 Wrangler 설치를 위해 인터넷 연결이 필요하다. 실행 창을 닫거나 Ctrl+C를 누르면 서버가 종료된다. 이미 실행 중이면 브라우저만 연다.
+
+- Google 지도 개발 키는 worker/.dev.vars.dev의 GOOGLE_MAPS_BROWSER_KEY를 먼저 사용하고, 없으면 루트 .env의 동일 항목을 읽는다. 브라우저에 제공되는 키이므로 Google Cloud에서 허용 웹사이트를 http://localhost:8787/* 로 제한한다. 운영 HTML은 변경되지 않는다.
+- GPT는 worker/.dev.vars.dev의 OPENAI_API_KEY를 사용한다. 이 키는 정적 HTML에 복사되지 않는다.
+- 개발 서버가 켜진 상태로 index.html을 열면 로컬 앱으로 이동한다. 서버가 꺼져 있거나 브라우저가 연결 확인을 막으면 파일 모드가 유지된다. 주소에 ?offline을 붙이면 자동 전환을 생략한다.
+- 파일과 localhost, GitHub Pages의 브라우저 저장 공간은 서로 다르다. 프로필과 취향은 실행 환경마다 별도로 저장된다.
+
 ## 개발용 앱 실행
 
 저장소 루트에서 PowerShell로 실행한다.
@@ -20,7 +29,7 @@ Set-Location worker
 npx wrangler@4 dev --env dev --local --ip 127.0.0.1 --port 8787
 ```
 
-브라우저에서 http://localhost:8787 을 연다. 주소의 호스트는 localhost를 사용한다. 127.0.0.1과 포트 8000은 허용하지 않는다. Wrangler가 index.html만 .wrangler/site에 복사하고 같은 주소의 /conditions에서 개발용 Worker를 실행한다. 기존 Python 서버는 필요 없다. 종료는 Ctrl+C로 한다.
+브라우저에서 http://localhost:8787 을 연다. 주소의 호스트는 localhost를 사용한다. 127.0.0.1과 포트 8000은 허용하지 않는다. Wrangler가 개발용 HTML과 연결 확인 파일을 .wrangler/site에 만들고 같은 주소의 /conditions에서 개발용 Worker를 실행한다. 기존 Python 서버는 필요 없다. 종료는 Ctrl+C로 한다.
 
 실제 GPT 호출을 테스트하려면 worker/.dev.vars.dev 파일에 OPENAI_API_KEY를 한 줄로 설정하고 다시 시작한다. 이 파일은 Git에서 제외된다. 개발용 키로 OpenAI를 호출하면 실제 비용이 발생한다. 키가 없으면 Worker가 503을 반환하고 앱이 기본 규칙을 사용한다. Ollama가 실행 중이면 먼저 사용하므로 GPT를 확인할 때는 브라우저 네트워크 탭에서 /conditions 요청 여부를 확인한다.
 
