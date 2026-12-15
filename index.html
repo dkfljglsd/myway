@@ -6068,7 +6068,7 @@ async function evalReply(text){
    else if(u.del.includes(base)&&u.del.includes(reverse))changes[base]=null
   }
  }
- if(conditionsUrl||ollamaOK)try{
+ if(conditionsUrl||allowOllama)try{
   const parsed=await gptConditions(text,{conds:{},max_extra_minutes:null},false,true),u={};
   decodeChanges(parsed,u,'');
   for(const [base,reverse] of DIRECTIONS){
@@ -7412,7 +7412,7 @@ old.urgent=!!old.update.add.toilet&&(old.urgent||impliedToilet(text));
    return resolveTrip(old,version)
   }
   const base=S.returnToRoute?tripPrefs():prefConds(),u=part.update||understand(part.condition);
-  if(!picking&&(conditionsUrl||ollamaOK)&&!u.similar&&!localPlaces(text).length&&(part.route||/\s/.test(text))){
+  if(!picking&&(conditionsUrl||allowOllama)&&!u.similar&&!localPlaces(text).length&&(part.route||/\s/.test(text))){
    try{
     const g=await gptConditions(text,{conds:base.conds,max_extra_minutes:base.limit},true);
     if(!live())return;
@@ -8997,7 +8997,7 @@ CL.bell='비상벨 가까운 길';NOUN.bell='비상벨 근처';
 {const _sr=scoreRoutes;scoreRoutes=function(rs){_sr(rs);try{const ok=rs.every(r=>routeFx(r).bell.cov>=r.dlen*.99),sc=ok?rel(rs.map(r=>routeFx(r).bell.pct),true,6):rs.map(()=>2);rs.forEach((r,i)=>{r.good.bell=sc[i]})}catch(e){rs.forEach(r=>{r.good.bell=2})}}}
 {const _ga=gainsA;gainsA=function(r){const o=_ga(r);if(S.conds.bell&&r.good.bell>=2){const f=routeFx(r).bell;const t=f.cov?`비상벨 50m 안을 지나는 구간이 ${f.pct}%로 후보 중 많은 편이에요.`:'비상벨 자료가 없는 곳이라 비교하지 못했어요.';return[...o.filter(x=>!/특별히 좋은 점/.test(x)),t]}return o}}
 
-// The browser only sends route input to the configured Worker.
+const allowOllama=!framePreview&&(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
 const conditionsUrl=(()=>{
  const value=document.querySelector('meta[name="myway-conditions-url"]')?.content.trim();
  if(framePreview)return '';
@@ -9043,19 +9043,32 @@ function toiletEvidence(r){
  }
 }}
 async function gptConditions(text,current={conds:S.conds,max_extra_minutes:S.limitSet?S.limit:null},places=false,feedback=false){
- if(!conditionsUrl)throw Error('no ai');
+ if(conditionsUrl){
+  try{return await workerConditions(text,current,places,feedback)}
+  catch(error){if(!allowOllama)throw error}
+ }
+ const result=await ollamaConditions(text,places,feedback);
+ validatePreferences(result);
+ return result
+}
+async function workerConditions(text,current,places,feedback){
  const res=await fetch(conditionsUrl,{
   method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000),
   headers:{'Content-Type':'application/json'},
   body:JSON.stringify({text,current,places,feedback})
  });
  if(!res.ok)throw Error('http '+res.status);
- return res.json()
+ const result=await res.json();
+ validatePreferences(result);
+ return result
+}
+function validatePreferences(g){
+ const changes=g?.changes;
+ if(!changes||Array.isArray(changes)||Object.keys(changes).length!==DIRECTIONS.length||
+    !DIRECTIONS.every(([key])=>Object.hasOwn(changes,key)&&preferenceValues.includes(changes[key])))
+  throw Error('invalid route preferences')
 }
 function decodeChanges(g,u,text){const changes={...g.changes};
-  if(!changes||Array.isArray(changes)||Object.keys(changes).length!==DIRECTIONS.length||
-     !DIRECTIONS.every(([key])=>Object.hasOwn(changes,key)&&preferenceValues.includes(changes[key])))
-   throw Error('invalid route preferences');
   // A successful GPT parse keeps toilet:null unchanged. Local inference is the offline fallback.
   // A general safety request has two indicators. Preserve either omitted by the model.
   if(/안전한\s*길/.test(text)&&u.add.crime&&u.add.acc&&
@@ -9074,15 +9087,13 @@ u.add={};u.up=[];u.del=[];u.limit=null;
   if(g.max_extra_minutes!=null)u.limit=Math.max(0,Math.min(15,Math.round(g.max_extra_minutes)));
 }
 async function gptRefine(text,u,current,quiet=false){
- if(!(conditionsUrl||ollamaOK)||u.similar||!['route','refine'].includes(u.intent))return;
+ if(!(conditionsUrl||allowOllama)||u.similar||!['route','refine'].includes(u.intent))return;
  try{const g=await gptConditions(text,current);decodeChanges(g,u,text);
   u.gpt=true;if(u.intent==='route'&&S.routes)u.intent='refine';
  }
- catch(e){toast('GPT 응답을 못 받아 기본 규칙으로 해석했어요')}}
+ catch(e){toast('기본 규칙으로 해석했어요')}}
 
-/* --- 로컬 AI(Ollama) 조건 해석: 이 컴퓨터에 Ollama와 모델이 있으면 먼저 쓰고, 없거나 실패하면 GPT → 기본 규칙 순으로 넘어간다 --- */
 const OLLAMA_URL='http://localhost:11434',OLLAMA_MODEL='qwen3:4b-instruct';
-let ollamaOK=false,lastAI='';
 const OLLAMA_PROMPT=`너는 도보 길찾기 앱의 조건 해석기다. 사용자의 한 문장에서 출발지, 목적지, 경로 선호를 뽑아 JSON으로만 답한다.
 
 선호 항목(id): 양수는 왼쪽 뜻, 음수는 반대 뜻이다.
@@ -9119,17 +9130,10 @@ const OLLAMA_PROMPT=`너는 도보 길찾기 앱의 조건 해석기다. 사용�
 출력: {"origin":null,"destination":"밝은마을아파트","prefs":[],"clear":[],"max_extra_minutes":null}
 입력: 밝기는 상관없어, CCTV 있는 길로
 출력: {"origin":null,"destination":null,"prefs":[{"id":"cctv","level":3}],"clear":["bright"],"max_extra_minutes":null}`;
-async function probeOllama(){
- try{
-  const res=await fetch(OLLAMA_URL+'/api/tags',{credentials:'omit',signal:AbortSignal.timeout(2500)});
-  const j=await res.json();ollamaOK=res.ok&&(j.models||[]).some(m=>m.name===OLLAMA_MODEL);
-  // 모델을 미리 올려 첫 요청이 느리지 않게 한다.
-  if(ollamaOK)fetch(OLLAMA_URL+'/api/generate',{method:'POST',credentials:'omit',body:JSON.stringify({model:OLLAMA_MODEL,keep_alive:'30m'})}).catch(()=>{})
- }catch(e){ollamaOK=false}
- return ollamaOK
-}
-probeOllama();
 async function ollamaConditions(text,places=false,feedback=false){
+ if(!allowOllama)throw Error('local AI disabled');
+ const tags=await fetch(OLLAMA_URL+'/api/tags',{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(2500)});
+ if(!tags.ok||!(await tags.json()).models?.some(m=>m.name===OLLAMA_MODEL))throw Error('Ollama model unavailable');
  const ids=Object.keys(gptMetrics);
  const schema={type:'object',required:['unsupported','origin','destination','prefs','clear','max_extra_minutes'],properties:{unsupported:missingSchema,
   origin:{type:['string','null']},destination:{type:['string','null']},
@@ -9137,7 +9141,7 @@ async function ollamaConditions(text,places=false,feedback=false){
   clear:{type:'array',items:{type:'string',enum:ids}},
   max_extra_minutes:{type:['number','null']}}};
  const system=OLLAMA_PROMPT+missingPrompt+(feedback?'\n\n이번 입력은 걷고 난 뒤의 소감이다. 좋았다고 분명히 말한 선호, 또는 불편했다고 말한 것의 반대만 prefs에 넣는다(예: 차 소리가 너무 커서 불편했어 → quiet:2). 막연한 칭찬이나 단순한 관찰은 넣지 않는다.':'');
- const res=await fetch(OLLAMA_URL+'/api/chat',{method:'POST',credentials:'omit',signal:AbortSignal.timeout(20000),
+ const res=await fetch(OLLAMA_URL+'/api/chat',{method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000),
   body:JSON.stringify({model:OLLAMA_MODEL,stream:false,think:false,format:schema,keep_alive:'30m',options:{temperature:0,num_predict:300},
    messages:[{role:'system',content:system},{role:'user',content:text}]})});
  if(!res.ok)throw Error('ollama '+res.status);
@@ -9149,11 +9153,7 @@ async function ollamaConditions(text,places=false,feedback=false){
  const name=v=>typeof v==='string'&&v.trim()?v.trim():null;
  return {unsupported:g.unsupported,changes,max_extra_minutes:Number.isFinite(g.max_extra_minutes)?g.max_extra_minutes:null,...(places?{origin:name(g.origin),destination:name(g.destination)}:{})}
 }
-{const cloudConditions=gptConditions;gptConditions=async function(text,current,places=false,feedback=false){
- if(ollamaOK)try{const g=await ollamaConditions(text,places,feedback);lastAI='local';return g}catch(e){probeOllama()}
- if(!conditionsUrl)throw Error('no ai');
- lastAI='gpt';return cloudConditions(text,current,places,feedback)
-}}
+
 
 /* --- 지도만 보기: 목적지 없이 지도와 분석 레이어를 본다 --- */
 let locationSizeObserver,locationDragObserver;

@@ -66,7 +66,9 @@ Worker 주소가 바뀌면 [index.html](../index.html)의 `myway-conditions-url`
 
 ## 오류 확인
 
-앱에서 `/conditions` 요청이 보이지 않으면 일반 검색창에 목적지와 조건을 한 문장으로 입력했는지 확인하세요. `demo=walk`는 문장 해석을 건너뜁니다. 로컬에서 Ollama의 `qwen3:4b-instruct` 모델에 연결되면 앱이 이 모델을 먼저 사용합니다.
+앱에서 `/conditions` 요청이 보이지 않으면 일반 검색창에 목적지와 조건을 한 문장으로 입력했는지 확인하세요. `demo=walk`는 문장 해석을 건너뜁니다.
+
+개발 서버에서는 Worker가 문장을 해석하지 못할 때만 로컬 Ollama의 `qwen3:4b-instruct` 모델을 찾습니다. 파일 모드에서는 Ollama부터 시도합니다. GitHub Pages에서는 Worker 요청이 실패하면 바로 내장 규칙을 사용합니다.
 
 | 응답 | 확인할 항목 |
 | --- | --- |
