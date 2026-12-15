@@ -880,6 +880,17 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .cc-missing span{max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
 .rcards .rcd.rcd.rcd-wait::before,.rcards .rcd.rcd.rcd-wait::after{content:none!important}
+.walk-loading{padding:9px 5px 6px}
+.spage .walk-loading{margin:10px var(--my-gutter);padding:16px;border-radius:16px;background:var(--my-paper)}
+.walk-loading-line{display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px}
+.walk-loading-line .spin{width:20px;height:20px;border-width:3px}
+.walk-stages{display:flex;gap:6px;margin-top:15px;color:#667580;text-align:center;font-size:13px}
+.walk-stages span{flex:1}
+.walk-stages span::before{content:"";display:block;height:4px;margin-bottom:5px;background:#dfe5eb;border-radius:3px}
+.walk-stages .done::before{background:#87bde8}
+.walk-stages .active{color:#075da6;font-weight:700}
+.walk-stages .active::before{background:var(--g)}
+@media(prefers-reduced-motion:reduce){.walk-loading .spin{animation:none}}
 .rbottom .rcards.rcards:last-child{padding-bottom:calc(var(--bot) + 20px)!important}
 .ui>.mo-loc{bottom:calc(var(--loc-inset,var(--bot)) + 10px)}
 /* 레이어 버튼: 닫혀 있을 때 작고 반투명하게(열리면 패널과 맞물리도록 원래 크기) */
@@ -5940,17 +5951,38 @@ function renderChat(scroll=true){
   sg.innerHTML=S.busy?'':finish+sugs().map(t=>`<button class="sg" data-act="say" data-t="${esc(t)}">${esc(t)}</button>`).join('');
  }
  if(scroll)log.scrollTop=log.scrollHeight}
+const walkingStages=['장소 확인','경로 탐색','조건 분석'];
+function walkingProgress(step,message){
+ const steps=walkingStages.map((name,i)=>`<span class="${i<step?'done':i===step?'active':''}">${name}</span>`).join('');
+ return `<div class="walk-loading" role="status" aria-atomic="true">
+  <div class="walk-loading-line"><i class="spin" aria-hidden="true"></i><b>${esc(message)}</b></div>
+  <div class="walk-stages" aria-hidden="true">${steps}</div>
+ </div>`
+}
+function showWalkingStage(step,message){
+ S.walkStage=step;S.loadMsg=message;
+ const status=$('#rsheet .walk-loading');
+ if(status){
+  status.querySelector('b').textContent=message;
+  status.querySelectorAll('.walk-stages span').forEach((item,i)=>item.className=i<step?'done':i===step?'active':'');
+ }else if(S.screen==='chat')render();
+ renderChat()
+}
 async function findRoutes(){
  const modes=S.byMode={};
  S._lm={};S.mode='walk';S.preloadModes=false;S.queuedMode=null;S.errMsg=null;
  S.walkExpanded=false;
  S.guideHistory=LS.get(K('trips'),[]);
- S.loading=true;S.loadMsg='실제 도보 경로를 찾는 중…';S.err=null;S.routes=null;S.poiState='none';tabsRefresh();renderChat();drawMap();
+ S.loading=true;S.err=null;S.routes=null;S.poiState='none';tabsRefresh();
+ showWalkingStage(1,'도보 경로를 찾는 중…');drawMap();
  try{
   const rs=await fetchRoutes(S.start.ll,S.dest.ll);
   if(modes!==S.byMode)return false;
   if(!rs.analyzed){
-   S.loadMsg='도로 등급을 분석하는 중…';renderChat();
+   showWalkingStage(2,'경로별 보행 조건을 분석하는 중…');
+   // Allow the status to paint before the local road analysis takes the main thread.
+   if(S.screen==='chat'&&!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+   if(modes!==S.byMode)return false;
    await loadAll(rs);rs.analyzed=true;
    if(modes!==S.byMode)return false;
   }
@@ -7355,9 +7387,11 @@ async function doSearch(q){
  clearTimeout(sdeb);const text=q.trim(),version=++searchVersion;if(!text)return;
  const live=()=>S.screen==='search'&&searchVersion===version;
  const picking=S.pickStart||S.pickVia,old=S.pendingTrip;
- S.sbusy=true;S.searchHint='장소와 조건을 확인하는 중…';S.sres=[];render();
+ S.sbusy=true;S.sres=[];
  try{
   const part=picking?{destination:text,condition:''}:splitRequest(text);
+  S.searchingRoute=!picking&&!!(old?.field||part.route);
+  S.searchHint=picking?'장소를 찾는 중…':'장소와 조건을 확인하는 중…';render();
   if(old?.field&&!picking){
    if(!part.route)old[old.field+'Text']=text;
    else{
@@ -7385,6 +7419,7 @@ old.urgent=!!old.update.add.toilet&&(old.urgent||impliedToilet(text));
   }
   if(!live())return;
   if(picking||!part.route){
+   if(!picking){S.searchingRoute=false;S.searchHint='장소를 찾는 중…';render()}
    const places=await placeCandidates(picking?text:part.destination||text);
    if(!live())return;S.sres=places;S.searchHint='';S.sbusy=false;render();return
   }
@@ -7395,7 +7430,7 @@ old.urgent=!!old.update.add.toilet&&(old.urgent||impliedToilet(text));
    if(destination&&hav(destination.ll,S.start.ll)<80){S.place=destination;S.pfrom='search';S.sbusy=false;go('place');return}
   }
   const trip={missing:missingRequests(u.unsupported?.length?text:part.condition||'',u),urgent:impliedToilet(text)&&!!u.add.toilet,base,update:u,originText:part.origin,destinationText:part.destination,destination};
-  S.pendingTrip=trip;await resolveTrip(trip,version)
+  S.searchingRoute=true;S.pendingTrip=trip;await resolveTrip(trip,version)
  }catch(e){if(live()){S.sbusy=false;S.sres=[];S.searchHint='검색에 실패했어요. 다시 시도해 주세요.';render()}}
 }
 document.addEventListener('click',async e=>{
@@ -7598,7 +7633,7 @@ usePrefs(next);
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='req')S.req=e.target.value;if(e.target.id==='dest'){S.destText=e.target.value;if(S.destText!==S.destPicked)S.destPicked=null;clearTimeout(dtm);dtm=setTimeout(()=>destSuggest(S.destText),380)}if(e.target.id==='cinp')S.draft=e.target.value;
- if(e.target.id==='q'){S.q=e.target.value;const version=++searchVersion;clearTimeout(sdeb);S.sbusy=false;const text=S.q.trim();const header=e.target.closest('.shd');header.querySelector('[data-act="submitSearch"]').disabled=!text;if(!S.pendingTrip){S.sres=null;S.searchHint='';const list=$('.spage .pbody');if(list)list.hidden=true;const note=$('.spage .search-note');if(note)note.textContent=text?'검색 버튼이나 Enter를 눌러 주세요.':'예: 유성온천역까지 밝은 길로'}if(!S.pendingTrip&&text)sdeb=setTimeout(()=>{if(S.pickStart||S.pickVia||!splitRequest(text).route)suggestPlaces(text,version)},500)}});
+ if(e.target.id==='q'){S.q=e.target.value;const version=++searchVersion;clearTimeout(sdeb);S.sbusy=false;$('.spage .walk-loading')?.remove();const text=S.q.trim();const header=e.target.closest('.shd');header.querySelector('[data-act="submitSearch"]').disabled=!text;if(!S.pendingTrip){S.sres=null;S.searchHint='';const list=$('.spage .pbody');if(list)list.hidden=true;const note=$('.spage .search-note');if(note)note.textContent=text?'검색 버튼이나 Enter를 눌러 주세요.':'예: 유성온천역까지 밝은 길로'}if(!S.pendingTrip&&text)sdeb=setTimeout(()=>{if(S.pickStart||S.pickVia||!splitRequest(text).route)suggestPlaces(text,version)},500)}});
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();void doSearch(S.q)}if(e.target.id==='cinp'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();userSay(e.target.value)}});
 document.addEventListener('focusin',e=>{if(e.target.id==='cinp')S.focus=true});
 document.addEventListener('focusout',e=>{if(e.target.id==='cinp')setTimeout(()=>{S.focus=document.activeElement&&document.activeElement.id==='cinp'},0)});
@@ -8068,7 +8103,8 @@ function searchHTML(){
  const u=USERS[S.persona],rc=LS.get(K('recent'),[]),list=S.sres;
  let h=`<div class="page spage" aria-labelledby="search-title">${tabPageHeading('검색','search-title')}<div class="shd"><div class="inline-entry"><input id="q" value="${esc(S.q)}" placeholder="장소나 경로 조건 입력" maxlength="500" enterkeyhint="search" autocomplete="off"><button class="ib" data-act="submitSearch" aria-label="검색" ${S.q.trim()?'':'disabled'}>${ic('search',20)}</button></div></div>
  <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${l}</button>`).join('')}</div>`;
- if(S.searchHint||!S.pickStart&&!S.pickVia&&list===null)h+='<p class="mini search-note" role="status">'+esc(S.searchHint||(S.returnToRoute?'예: 좀 더 어두운 길로':'예: 유성온천역까지 밝은 길로'))+'</p>';
+ if(S.sbusy&&S.searchingRoute)h+=walkingProgress(0,S.searchHint);
+ else if(S.searchHint||!S.pickStart&&!S.pickVia&&list===null)h+='<p class="mini search-note" role="status">'+esc(S.searchHint||(S.returnToRoute?'예: 좀 더 어두운 길로':'예: 유성온천역까지 밝은 길로'))+'</p>';
  if(S.pendingTrip?.update){
   const {add,limit}=S.pendingTrip.update,names=Object.keys(add).map(k=>CL[k]);
   if(limit!=null)names.push(limit===0?'돌아가지 않기':'추가 시간 '+(limit<0?5:limit)+'분 이내');
@@ -8413,7 +8449,7 @@ function resultsHTML(){
  let h=`<div class="topbar"><div class="rbox"><button class="swp" data-act="swapDir" aria-label="출발·도착 바꾸기">${ic('swap',24,'#667580')}</button><div class="rrows"><div class="rrow" data-act="changeStart"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b></div></div><button class="viab" data-act="via" aria-label="경유지 추가">${ic('plus',22,'#99a2ad')}</button><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button><button class="ib sm" data-act="moreMenu" aria-label="더보기">${ic('more',22,'#667580')}</button></div></div>${mtabsHTML()}${m==='walk'&&S.routes?condOpacityHTML():''}</div>
  <div class="rbottom" id="rsheet">${m==='walk'?routeNotice()+(S.routes?.length?walkColorKey():''):''}<div class="condition-strip"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button><div class="rfloat">${ac?condRow():''}</div><button type="button" class="condition-next" hidden>${ic('back',16,'#34475b',180)}</button></div><div id="cc-reason" class="cc-reason" role="status" hidden></div>`;
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
-  h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
+  h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:m==='walk'?walkingProgress(S.loading?S.walkStage:1,S.loading?S.loadMsg:'도보 경로를 찾는 중…'):`<div class="skel" role="status" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
  const summary=compareTrial&&m==='walk',folded=summary?!S.walkExpanded:S.cardsFold;
  h+=`<div class="rcards${summary?' walk-summary':''}${folded?' folded':''}">${rs.map((r,i)=>{
