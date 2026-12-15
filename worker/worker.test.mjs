@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import worker from './index.mjs';
@@ -43,4 +44,44 @@ test('upstream errors stay private',async t=>{
   t.mock.method(globalThis,'fetch',async()=>new Response('private details',{status:401}));
   const res=await send({text:'밝은 길'});
   assert.equal(res.status,502);assert.equal(await res.text(),'');
+});
+
+test('configured GitHub Pages origin accepts preflight and POST only from that origin',async t=>{
+  const config=readFileSync(new URL('./wrangler.toml',import.meta.url),'utf8');
+  const origin=config.match(/^APP_ORIGIN\s*=\s*"([^"]+)"/m)[1];
+  assert.equal(origin,env.APP_ORIGIN);
+  const upstream=t.mock.method(globalThis,'fetch',async(_,options)=>{
+    const schema=JSON.parse(options.body).response_format.json_schema.schema;
+    const changes=Object.fromEntries(schema.properties.changes.required.map(k=>[k,null]));
+    const content=JSON.stringify({changes,unsupported:[],max_extra_minutes:null});
+    return Response.json({choices:[{message:{content}}]});
+  });
+  for(const page of [
+    'https://dkfljglsd.github.io/myway/',
+    'https://dkfljglsd.github.io/myway/?v=c4463ed',
+    'https://dkfljglsd.github.io/another-project/',
+    'http://localhost:8000/',
+    'file:///myway/index.html',
+    'https://other.github.io/myway/',
+    'http://dkfljglsd.github.io/myway/',
+    'https://dkfljglsd.github.io:8443/myway/',
+    null
+  ]){
+    const from=page && new URL(page).origin;
+    const allowed=from===origin;
+    const headers=from?{Origin:from}:{};
+    const preflight=await send(null,{method:'OPTIONS',body:undefined,headers:{
+      ...headers,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'
+    }});
+    const post=await send({text:'밝은 길'},{headers:{...headers,'Content-Type':'application/json'}});
+    assert.equal(preflight.status,allowed?204:403,page);
+    assert.equal(post.status,allowed?200:403,page);
+    for(const response of [preflight,post])
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'),allowed?origin:null);
+    if(allowed){
+      assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/POST/);
+      assert.match(preflight.headers.get('Access-Control-Allow-Headers'),/content-type/i);
+    }
+  }
+  assert.equal(upstream.mock.callCount(),3);
 });
