@@ -4912,7 +4912,8 @@ window.crimeHighRuns={"13983-6415":[],"13983-6416":[],"13983-6417":[475150,47515
 <style>
 /* 첫 화면 · MY WAY 오프닝 */
 :root{--way-spectrum:linear-gradient(90deg,#0445ff 9%,#49c6ff 32%,#ffee9b 49%,#ffa52f 59%,#ff4e4d 78%,#681446 95%);}
-.phone:has(.way-intro) .sbar,.phone:has(.way-intro):before{visibility:hidden}
+.phone:has(.ui .way-intro) .sbar,.phone:has(.ui .way-intro):before{visibility:hidden}
+.phone>.way-intro{z-index:3900;pointer-events:none}
 .way-intro{
  position:absolute;inset:0;z-index:1500;display:grid;place-items:center;overflow:hidden;
  background:#08090b;color:#faf8f4;
@@ -6932,7 +6933,7 @@ function syncRouteCards(cards,previous,reveal,motion){
 }
 function render({focusSearch=true,revealRoute=false}={}){
  const sc=S.screen,ui=$('#ui');
- if(sc==='splash'&&!framePreview&&ui.querySelector('.way-intro'))return;
+ if(sc==='splash'&&!framePreview&&$('#phone .way-intro'))return;
  if(sc==='onb'&&!framePreview){
   const current=ui.querySelector('.way-onb');
   if(current){updateOnboarding(current,S.onb||0);return}
@@ -9094,8 +9095,12 @@ if(framePreview){
  const skip=returning&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  S.introMs=returning?WAY_RETURN_MS:WAY_INTRO_MS;
  S.screen='splash';
- if(!skip)render();
- const intro=skip?Promise.resolve():new Promise(resolve=>setTimeout(resolve,S.introMs));
+ // Keep the logo outside #ui so drawing the next screen does not remove it.
+ const fadeMs=matchMedia('(prefers-reduced-motion: reduce)').matches?0:320;
+ const phone=$('#phone');
+ if(!skip)phone.insertAdjacentHTML('beforeend',wayIntroHTML());
+ const cover=phone.querySelector(':scope > .way-intro');
+ const intro=skip?Promise.resolve():new Promise(resolve=>setTimeout(resolve,S.introMs-fadeMs));
  // Give the opening screen a paint before decoding the embedded walking graph.
  const walking=new Promise(resolve=>{
   if(skip||document.hidden)resolve();
@@ -9108,10 +9113,18 @@ if(framePreview){
   if(!map)target.textContent='지도를 불러오지 못했어요.'
  });
  loadEnv();
- await Promise.all([intro,walking]);
- if(S.screen!=='splash')return;
- if(returning){go(hasUser?'home':'who',{animate:false});return}
- S.onb=0;go('onb')
+ try{
+  await Promise.all([intro,walking]);
+  if(S.screen!=='splash')return;
+  if(returning)go(hasUser?'home':'who',{animate:false});
+  else{S.onb=0;go('onb')}
+  if(cover&&fadeMs){
+   cover.setAttribute('aria-hidden','true');
+   await cover.animate([{opacity:1},{opacity:0}],{
+    duration:fadeMs,easing:'cubic-bezier(.42,0,.28,1)',fill:'forwards'
+   }).finished.catch(()=>{})
+  }
+ }finally{cover?.remove()}
 }
 }
 startApp().catch(error=>{
