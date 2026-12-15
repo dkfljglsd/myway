@@ -4925,9 +4925,9 @@ window.crimeHighRuns={"13983-6415":[],"13983-6416":[],"13983-6417":[475150,47515
  animation:way-intro-beams var(--way-intro-time) cubic-bezier(.24,.63,.22,1) both;
 }
 @keyframes way-intro-wordmark{
- 0%,8.9%{opacity:0;clip-path:inset(0 100% 0 0);transform:translate(-.16em,.16em) scale(.88);animation-timing-function:cubic-bezier(.4,0,.5,1)}
- 53.4%,94.15%{opacity:1;clip-path:inset(0);transform:none;animation-timing-function:ease-in-out}
- 98.8%,100%{opacity:0;clip-path:inset(0);transform:none}
+ 0%{opacity:0;clip-path:inset(0 100% 0 0);transform:translate(-.16em,.16em) scale(.88);animation-timing-function:cubic-bezier(.4,0,.5,1)}
+ 26.6667%,80%{opacity:1;clip-path:inset(0);transform:none;animation-timing-function:ease-in-out}
+ 100%{opacity:0;clip-path:inset(0);transform:none}
 }
 @keyframes way-intro-beams{
  0%,24.6%{opacity:0;transform:rotate(-12deg) scale(.12,.07);animation-timing-function:cubic-bezier(.4,0,.5,1)}
@@ -9008,7 +9008,7 @@ for(const [base,reverse] of DIRECTIONS)for(const key of [base,reverse])for(const
 for(let n=0;n<=15;n++){const id='pref-lim'+n;TITEM[id]=[id,'추가 시간 '+n+'분 이내','a','lim'+n]}
 
 /* 첫 화면 · MY WAY 오프닝 */
-const WAY_INTRO_MS=4220;
+const WAY_INTRO_MS=1500;
 function wayIntroHTML(){
  const playing=framePreview?'':' is-playing';
  return `<div class="way-intro${playing}" style="--way-intro-time:${WAY_INTRO_MS}ms" role="img" aria-label="MY WAY">
