@@ -11,9 +11,17 @@ node --test worker.test.mjs
 npx wrangler@4 deploy --dry-run --outdir .wrangler/check
 ```
 
-## Windows에서 지도와 GPT 실행
+## Windows · macOS · Linux에서 실행
 
-저장소의 MYWAY.cmd를 더블클릭한다. Node.js 22.12 이상과 npm이 필요하다. 처음에는 Wrangler 설치를 위해 인터넷 연결이 필요하다. 실행 창을 닫거나 Ctrl+C를 누르면 서버가 종료된다. 이미 실행 중이면 브라우저만 연다.
+Node.js 22.12 이상과 npm을 설치한 뒤 저장소 루트에서 `npm start`를 실행한다. 최초 실행 시 Wrangler를 내려받기 위해 인터넷 연결이 필요하다.
+
+| 운영체제 | 실행 방법 |
+|---|---|
+| Windows | MYWAY.cmd 더블클릭 |
+| macOS | MYWAY.command 더블클릭 또는 터미널에서 `sh MYWAY.command` |
+| Linux | 터미널에서 `sh MYWAY.sh` |
+
+http://localhost:8787/ 에서 열리며, 같은 서버가 이미 실행 중이면 재사용한다. 브라우저가 자동으로 열리지 않으면 주소를 직접 입력한다. 터미널에서 Ctrl+C를 누르면 해당 터미널에서 시작한 서버가 종료된다. 그래픽 환경이 없는 Linux에서는 `MYWAY_NO_OPEN=1 npm start`를 사용한다.
 
 - Google 지도 개발 키는 worker/.dev.vars.dev의 GOOGLE_MAPS_BROWSER_KEY를 먼저 사용하고, 없으면 루트 .env의 동일 항목을 읽는다. 브라우저에 제공되는 키이므로 Google Cloud에서 허용 웹사이트를 http://localhost:8787/* 로 제한한다. 운영 HTML은 변경되지 않는다.
 - GPT는 worker/.dev.vars.dev의 OPENAI_API_KEY를 사용한다. 이 키는 정적 HTML에 복사되지 않는다.
@@ -22,10 +30,10 @@ npx wrangler@4 deploy --dry-run --outdir .wrangler/check
 
 ## 개발용 앱 실행
 
-저장소 루트에서 PowerShell로 실행한다.
+Wrangler를 직접 실행하려면 저장소 루트에서 다음 명령을 사용한다.
 
-```powershell
-Set-Location worker
+```sh
+cd worker
 npx wrangler@4 dev --env dev --local --ip 127.0.0.1 --port 8787
 ```
 

@@ -1,0 +1,3 @@
+MYWAY.cmd text eol=crlf
+MYWAY.command text eol=lf
+MYWAY.sh text eol=lf

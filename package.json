@@ -1,0 +1,11 @@
+{
+  "name": "myway",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node worker/start-local.mjs",
+    "test": "node --test worker/launcher.test.mjs worker/worker.test.mjs"
+  }
+}
