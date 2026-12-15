@@ -1,5 +1,5 @@
 // Only the browser-restricted Maps key belongs in the local HTML.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
 const site = new URL('./.wrangler/site/', import.meta.url);
@@ -25,6 +25,10 @@ if (!/^AIza[\w-]+$/.test(key)) {
 const localPage = html.replace(/(<meta name="google-maps-browser-key" content=")[^"]*(">)/, (_, before, after) => before + key + after);
 if (localPage === html && !html.includes('name="google-maps-browser-key" content="'+key+'"')) throw Error('Google Maps meta tag missing');
 writeFileSync(new URL('index.html', site), localPage);
+
+// The optional screen flow belongs to the local checkout only.
+const flowPage = new URL('../화면흐름.html', import.meta.url);
+if (existsSync(flowPage)) copyFileSync(flowPage, new URL('화면흐름.html', site));
 
 // Only this static readiness marker can be read across origins.
 writeFileSync(new URL('myway-local.txt', site), 'myway-local-v1');

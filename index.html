@@ -5289,7 +5289,7 @@ button.rh-logo:focus-visible{outline:2px solid var(--b);outline-offset:3px}
 <meta name="myway-conditions-url" content="https://myway-conditions.khb100100.workers.dev/conditions">
 </head>
 <body>
-<a class="flow-entry" href="화면흐름.html">화면 흐름 ↗</a>
+
 <div class="stage">
   <aside class="side dev" id="sideDev"></aside>
   <div class="phone" id="phone">
@@ -6180,6 +6180,8 @@ const chatSheet=tab=>`<div class="sheet chat" id="sheet" style="height:${sheetPx
 
 /* ===================== 앱 시작 · 가상 사용자 ===================== */
 const framePreview=new URLSearchParams(location.search).has("frames")&&window.parent!==window;
+const showFlowLink=!framePreview&&(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
+if(showFlowLink)document.body.insertAdjacentHTML('afterbegin','<a class="flow-entry" href="화면흐름.html">화면 흐름 ↗</a>');
 const LS={get(k,d){if(framePreview)return d;try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){if(framePreview)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const K=k=>`bk_${S&&S.persona||'minjun'}_${k}`;
 const CNU={name:'충남대학교',ll:PLACES[3].ll},HOME={name:'집 (봉명동)',ll:PLACES[1].ll},ONSEN={name:'유성온천역',ll:PLACES[0].ll},OFFICE={name:'유성구청',ll:[36.36222,127.35616]};
@@ -6948,10 +6950,10 @@ function myDataHTML(){
   ${rows.map(([label,source])=>`<div class="my-value-row"><dt>${label}</dt><dd>${source}</dd></div>`).join('')}
  </dl></section>
  <p class="my-source-note">밝기와 소음 일부는 추정값이에요. 현재 위치와 걷기는 가상으로 재현돼요.</p>
- <div class="my-list"><a class="my-menu-row" href="화면흐름.html">
+ ${showFlowLink?`<div class="my-list"><a class="my-menu-row" href="화면흐름.html">
   <span class="my-menu-icon" aria-hidden="true">${ic('mark',19)}</span><span>화면 흐름 펼쳐보기</span>
   <span class="my-link-end"><i class="my-chevron" aria-hidden="true"></i></span>
- </a></div>`
+ </a></div>`:''}`
 }
 function myHTML(){
  const page=S.myPage,user=USERS[S.persona],title=MY_TITLES[page]||'MY';
@@ -7185,7 +7187,7 @@ function devHTML(){const sam=S.persona==='minjun'?['조금 돌아가도 덜 꺾�
  return `<h1 style="font-size:19px;margin:0 0 2px">MY WAY 프로토타입</h1><p class="s">자연어로 대화하며 길을 고르는 지도 앱 · 실제 지도와 도보 경로</p>
  <h2>시나리오</h2><div class="seg">${[['minjun','김민준'],['sujin','이수진']].map(([k,n])=>`<button class="${S.persona===k?'on':''}" data-act="persona" data-v="${k}">${n}</button>`).join('')}</div><p class="s" style="margin:8px 0 0">${PERSONA[S.persona].desc}</p>
  <h2>이렇게 말해 보세요 (누르면 보내져요)</h2><div class="say">${sam.map(t=>`<button data-act="say" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
- <a href="화면흐름.html">화면 흐름 펼쳐보기 ↗</a><h2>화면 바로가기</h2><div class="jump">${SCREENS.map(([k,n])=>`<button class="${S.screen===k?'on':''}" data-act="jump" data-v="${k}">${n}</button>`).join('')}</div>
+ ${showFlowLink?'<a href="화면흐름.html">화면 흐름 펼쳐보기 ↗</a>':''}<h2>화면 바로가기</h2><div class="jump">${SCREENS.map(([k,n])=>`<button class="${S.screen===k?'on':''}" data-act="jump" data-v="${k}">${n}</button>`).join('')}</div>
  <h2>이 화면에서 볼 점</h2><div class="note"><ul>${(NOTES[S.screen]||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>
  <div class="warn"><b>실제 데이터</b>: 지도·장소 검색·도보 경로·도로 등급·음식점/주점(OpenStreetMap). <b>보안등 위치</b>: 유성구청 보안등정보(2026년 7월, 골목 보안등 위주이며 큰길은 밝다고 가정). <b>동네 단위</b>: 유성구 동별 보안등·CCTV·비상벨 집계. <b>추정</b>: 소음은 도로 등급으로 추정. <b>시연용</b>: 말 알아듣기는 키워드 규칙이고 실제 AI 모델은 아니에요.</div>
  <button class="rs" data-act="reset">처음으로 되돌리기</button>`}
@@ -9545,7 +9547,7 @@ if(framePreview){
    if(id.endsWith('Layers'))S.displayTab=id==='routeLayers'?'route':'map';
    if(id==='arrive')pushAi('도착했어요! 이 길은 어땠어요?');
    render();const phone=document.querySelector('#phone').cloneNode(true);
-   phone.querySelector('.toast')?.remove();phone.querySelectorAll('a[href="화면흐름.html"]').forEach(el=>el.remove());
+   phone.querySelector('.toast')?.remove();
    phone.querySelectorAll('input,textarea').forEach(el=>el.readOnly=true);
    phone.querySelector('#map')?.setAttribute('data-example-map',routeScreens.has(id)?'1':'0');
    if(['home','lowered','chat','place','arrive'].includes(id)){
