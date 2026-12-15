@@ -7,9 +7,13 @@ Cloudflare Worker가 길찾기 문장, 보행 취향, 도착 후 피드백에서
 | 로컬 | `http://localhost:8787/` | `http://localhost:8787/conditions` |
 | 운영 | `https://dkfljglsd.github.io/myway/` | `https://myway-conditions.khb100100.workers.dev/conditions` |
 
+**운영 Worker는 이미 배포되어 있습니다.** 로컬 개발과 화면 수정은 아래 로컬 실행 절차만 따르면 됩니다.
+
 ## 로컬 실행
 
-저장소 루트에서 [개발 환경 설정](../README.md#google-지도와-openai-연결하기)을 마친 뒤 `npm start`를 실행하세요. Worker만 테스트하려면 저장소 루트에서 다음 명령을 실행합니다. API 키는 필요하지 않습니다.
+저장소 루트에서 `npm start`를 실행하면 개발용 Worker가 시작됩니다. OpenAI를 직접 호출할 때만 [로컬 API 키](../README.md#google-지도와-openai-연결하기)가 필요합니다.
+
+Worker 자동 테스트는 OpenAI 응답을 모의 데이터로 대체합니다.
 
 ```sh
 node --test worker/worker.test.mjs
@@ -42,7 +46,7 @@ curl -i http://localhost:8787/conditions \
 
 ## 운영 배포
 
-아래 명령은 `worker/` 디렉터리에서 실행합니다. 운영 Worker 이름은 `myway-conditions`입니다.
+운영 담당자가 Worker 코드나 설정을 변경했을 때만 진행합니다. GitHub Pages 배포와 별개이며, 배포 대상은 `myway-conditions`입니다. 아래 명령은 저장소 루트에서 시작합니다.
 
 ```sh
 cd worker
@@ -68,7 +72,7 @@ Worker 주소가 바뀌면 [index.html](../index.html)의 `myway-conditions-url`
 
 앱에서 `/conditions` 요청이 보이지 않으면 일반 검색창에 목적지와 조건을 한 문장으로 입력했는지 확인하세요. `demo=walk`는 문장 해석을 건너뜁니다.
 
-개발 서버에서는 Worker가 문장을 해석하지 못할 때만 로컬 Ollama의 `qwen3:4b-instruct` 모델을 찾습니다. 파일 모드에서는 Ollama부터 시도합니다. GitHub Pages에서는 Worker 요청이 실패하면 바로 내장 규칙을 사용합니다.
+개발 서버에서 OpenAI 키가 없어 `503`이 반환되면 브라우저가 [로컬 Ollama](../README.md#ollama-연결하기)를 시도합니다. 브라우저가 Ollama에 직접 요청하므로 `curl`로 Worker만 호출하면 Ollama 응답은 받을 수 없습니다.
 
 | 응답 | 확인할 항목 |
 | --- | --- |

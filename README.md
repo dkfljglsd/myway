@@ -8,7 +8,9 @@
 
 ## 로컬에서 실행하기
 
-Node.js 22.12 이상과 npm이 필요합니다. 저장소를 처음 받았다면 아래 명령을 실행하세요.
+**운영용 Cloudflare Worker는 이미 배포되어 있습니다.** 로컬 개발에는 Cloudflare 계정이나 별도 배포가 필요 없습니다. `npm start`가 앱과 개발용 Worker를 함께 실행합니다.
+
+Node.js 22.12 이상과 npm을 설치한 뒤 저장소를 내려받아 실행하세요.
 
 ```sh
 git clone https://github.com/dkfljglsd/myway.git
@@ -35,21 +37,45 @@ Windows에서는 `MYWAY.cmd`, macOS에서는 `MYWAY.command`를 더블클릭해�
 
 `compare=1`은 해당 URL에서만 적용됩니다. `demo=walk`는 시작 화면과 자연어 해석을 건너뜁니다. 문장 입력을 테스트할 때는 `demo`를 빼고 검색창에 위 예문을 입력하세요.
 
+## 경로 조건 해석 순서
+
+| 실행 환경 | 조건을 해석하는 순서 |
+| --- | --- |
+| GitHub Pages | 운영 Worker의 OpenAI → 내장 규칙 |
+| `http://localhost:8787` | 개발용 Worker의 OpenAI → 로컬 Ollama → 내장 규칙 |
+| 파일 모드 | 로컬 Ollama → 내장 규칙 |
+
+로컬에서는 운영 Worker의 키를 사용할 수 없습니다. OpenAI 키 없이 AI로 조건을 해석하려면 Ollama를 사용할 수 있습니다. GitHub Pages에서는 방문자의 컴퓨터에 있는 Ollama에 연결하지 않습니다.
+
+### Ollama 연결하기
+
+[Ollama](https://ollama.com/download)를 설치하고 실행한 뒤, 터미널에서 [앱이 사용하는 모델](https://ollama.com/library/qwen3:4b-instruct)을 한 번 내려받으세요.
+
+```sh
+ollama pull qwen3:4b-instruct
+```
+
+[설치된 모델 목록](http://localhost:11434/api/tags)에 `qwen3:4b-instruct`가 있는지 확인하세요. 연결할 수 없으면 Ollama 앱을 열거나 별도 터미널에서 [`ollama serve`](https://docs.ollama.com/cli)를 실행하세요.
+
+OpenAI가 정상 응답하면 Ollama를 호출하지 않습니다. Ollama 연결만 확인하려면 다음 순서로 테스트하세요.
+
+1. `worker/.dev.vars.dev`에서 `OPENAI_API_KEY`를 비워 둔 상태로 `npm start`를 실행합니다.
+2. [기본 화면](http://localhost:8787/)에서 개발자 도구의 네트워크 탭을 열고 검색창에 위 예문을 입력합니다.
+3. `POST /conditions`가 `503`을 반환한 뒤 Ollama의 `GET /api/tags`와 `POST /api/chat`이 차례로 성공하는지 확인합니다.
+
 ## Google 지도와 OpenAI 연결하기
 
-필요한 기능의 키만 `worker/.dev.vars.dev`에 추가하고 개발 서버를 다시 시작하세요.
+로컬에서 필요한 기능의 키만 `worker/.dev.vars.dev`에 추가하고 개발 서버를 다시 시작하세요.
 
 ```dotenv
 GOOGLE_MAPS_BROWSER_KEY=
 OPENAI_API_KEY=
 ```
 
-| 변수 | 로컬 개발 | GitHub Pages 운영 |
-| --- | --- | --- |
-| `GOOGLE_MAPS_BROWSER_KEY` | `worker/.dev.vars.dev`에서 읽고, 없으면 루트 `.env`에서 읽습니다. | [index.html](index.html)의 `google-maps-browser-key` 메타 태그 |
-| `OPENAI_API_KEY` | `worker/.dev.vars.dev`에서 Worker가 읽습니다. | Cloudflare Worker의 `OPENAI_API_KEY` Secret |
+- `GOOGLE_MAPS_BROWSER_KEY`는 `http://localhost:8787/*`에서 사용할 수 있는 브라우저 키입니다. 이 파일에 없으면 루트 `.env`에서 읽습니다.
+- `OPENAI_API_KEY`는 개발용 Worker가 읽습니다. Ollama만 사용할 때는 비워 두세요.
 
-Google 지도 키는 브라우저에 전달됩니다. 개발 키의 허용 웹사이트는 `http://localhost:8787/*`, 운영 키는 `https://dkfljglsd.github.io/*`로 설정하세요. OpenAI 키는 Worker에만 둡니다. 두 로컬 설정 파일은 Git에서 제외됩니다.
+두 설정 파일은 Git에서 제외됩니다. GitHub Pages에서는 [index.html](index.html)의 `google-maps-browser-key`에 등록된 운영용 지도 키를 사용합니다. 운영용 OpenAI 키는 Cloudflare Worker의 Secret에만 저장합니다.
 
 ## 수정할 파일
 
@@ -71,9 +97,6 @@ npm test
 
 실행기와 Worker의 자동 테스트입니다. OpenAI 응답은 모의 데이터로 대체합니다. 지도와 경로 선택은 위 데모에서 직접 확인하세요.
 
-| 변경한 대상 | 배포 방법 | 배포 확인 |
-| --- | --- | --- |
-| 화면과 지도 | `main`에 푸시하면 GitHub Pages가 저장소 루트를 배포합니다. 별도 빌드는 없습니다. | [Actions](https://github.com/dkfljglsd/myway/actions)에서 해당 커밋의 `pages build and deployment` 성공 확인 |
-| 조건 해석 API | [Worker 배포 절차](worker/README.md)에 따라 Cloudflare에 별도로 배포합니다. | 일반 검색창에서 예문을 입력하고 브라우저 네트워크 탭에서 `POST /conditions` 응답 확인 |
+화면만 수정했다면 `index.html`을 `main`에 푸시한 뒤 [Actions](https://github.com/dkfljglsd/myway/actions)에서 해당 커밋의 `pages build and deployment` 결과를 확인하세요. 기존 운영 Worker를 그대로 사용합니다.
 
-화면과 API의 요청 형식을 함께 바꾸면 기존 화면과도 호환되는 Worker를 먼저 배포하세요.
+조건 해석 API를 변경한 경우에만 [Worker 운영 문서](worker/README.md#운영-배포)를 참고하세요.
