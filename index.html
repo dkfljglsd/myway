@@ -19,7 +19,7 @@
 <script>
 // A file tab may discover the local app, but never calls its AI endpoint directly.
 const launchParams=new URLSearchParams(location.search);
-const compareTrial=launchParams.get('compare')==='1';
+const compareTrial=launchParams.get('compare')!=='0';
 const walkDemo=launchParams.get('demo')==='walk';
 const mywayLocalApp=(async()=>{
  if(location.protocol!=='file:'||window.self!==window.top||new URLSearchParams(location.search).has('offline'))return false;
@@ -28,7 +28,7 @@ const mywayLocalApp=(async()=>{
   const response=await fetch(base+'myway-local.txt',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(650)});
   if(response.ok&&await response.text()==='myway-local-v1'){
    const local=new URL(base);
-   if(compareTrial)local.searchParams.set('compare','1');
+   if(!compareTrial)local.searchParams.set('compare','0');
    if(walkDemo)local.searchParams.set('demo','walk');
    location.replace(local.href);
    return true

@@ -4,7 +4,7 @@
 
 > 유성온천역까지 밝고 계단이 적은 길로 가고 싶어. 5분 더 걸려도 돼.
 
-[GitHub Pages에서 열기](https://dkfljglsd.github.io/myway/) · [경로 비교 화면](https://dkfljglsd.github.io/myway/?compare=1) · [조건 10개로 바로 보기](https://dkfljglsd.github.io/myway/?compare=1&demo=walk)
+[GitHub Pages에서 열기](https://dkfljglsd.github.io/myway/) · [조건 10개로 바로 보기](https://dkfljglsd.github.io/myway/?demo=walk)
 
 ## 로컬에서 실행하기
 
@@ -31,11 +31,12 @@ Windows에서는 `MYWAY.cmd`, macOS에서는 `MYWAY.command`를 더블클릭해�
 | 로컬 주소 | 확인할 내용 |
 | --- | --- |
 | [기본 화면](http://localhost:8787/) | 첫 실행 안내, 프로필, 취향 설정, 검색 |
-| [비교 화면](http://localhost:8787/?compare=1) | 추천 이유가 보이는 접힌 카드, 축소 시 가로등 숨김, 겹치는 조건 표시 |
-| [기본 화면 데모](http://localhost:8787/?demo=walk) | 충남대학교에서 유성온천역까지 조건 10개로 경로 조회 |
-| [비교 화면 데모](http://localhost:8787/?compare=1&demo=walk) | 같은 조건으로 카드 펼치기, 조건별 수치와 지도 비교 |
+| [도보 경로 데모](http://localhost:8787/?demo=walk) | 충남대학교에서 유성온천역까지 조건 10개로 추천 이유, 경로별 수치와 지도 표시 확인 |
+| [이전 화면 데모](http://localhost:8787/?compare=0&demo=walk) | 같은 조건으로 이전 경로 카드와 지도 표시 비교 |
 
-`compare=1`은 해당 URL에서만 적용됩니다. `demo=walk`는 시작 화면과 자연어 해석을 건너뜁니다. 문장 입력을 테스트할 때는 `demo`를 빼고 검색창에 위 예문을 입력하세요.
+도보 경로 비교 화면이 기본으로 열립니다. 이전 화면은 주소에 `compare=0`을 붙이면 볼 수 있습니다. 이 설정은 프로필에 저장되지 않습니다.
+
+`demo=walk`는 시작 화면과 자연어 해석을 건너뜁니다. 문장 입력을 테스트할 때는 `demo`를 빼고 검색창에 위 예문을 입력하세요.
 
 ## 경로 조건 해석 순서
 
