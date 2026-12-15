@@ -8,7 +8,7 @@
 
 ## 로컬에서 실행하기
 
-**운영용 Cloudflare Worker는 이미 배포되어 있습니다.** 로컬 개발에는 Cloudflare 계정이나 별도 배포가 필요 없습니다. `npm start`가 앱과 개발용 Worker를 함께 실행합니다.
+`npm start`로 앱과 개발용 Worker를 함께 실행합니다. Cloudflare 계정은 필요하지 않습니다.
 
 Node.js 22.12 이상과 npm을 설치한 뒤 저장소를 내려받아 실행하세요.
 
@@ -89,14 +89,10 @@ OPENAI_API_KEY=
 
 화면을 수정할 때는 루트의 `index.html`을 편집하세요. `worker/.wrangler/site/`는 개발 서버가 다시 생성합니다.
 
-## 테스트와 배포
+## 자동 테스트
 
 ```sh
 npm test
 ```
 
 실행기와 Worker의 자동 테스트입니다. OpenAI 응답은 모의 데이터로 대체합니다. 지도와 경로 선택은 위 데모에서 직접 확인하세요.
-
-화면만 수정했다면 `index.html`을 `main`에 푸시한 뒤 [Actions](https://github.com/dkfljglsd/myway/actions)에서 해당 커밋의 `pages build and deployment` 결과를 확인하세요. 기존 운영 Worker를 그대로 사용합니다.
-
-조건 해석 API를 변경한 경우에만 [Worker 운영 문서](worker/README.md#운영-배포)를 참고하세요.
