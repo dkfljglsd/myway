@@ -867,6 +867,9 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rfloat:has(.cc-missing){gap:4px;padding-inline:12px!important}
 .rfloat .cc.cc.cc-missing{display:inline-flex;align-items:center;gap:4px;min-height:28px;pointer-events:auto!important;cursor:pointer;background:#f9fafb!important;color:#505d6a!important;border:1px dashed #84909c!important}
 .cc-missing i{display:grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font:700 11px Georgia}
+.walk-key{display:flex;align-items:center;gap:11px;margin:0 12px 5px;padding:4px 9px;width:fit-content;max-width:calc(100% - 24px);flex-wrap:wrap;background:#fffffff2;border-radius:9px;color:#263649;font-size:12px;font-weight:600;box-shadow:0 1px 4px #17273b1a}
+.walk-key span{display:inline-flex;align-items:center;gap:4px}
+.walk-key span:before{content:'';width:14px;height:5px;border-radius:3px;background:var(--ink)}
 .cc-reason{margin:2px 12px 5px;padding:7px 10px;background:white;border-radius:9px;font-size:13px;color:#405064;overflow-wrap:anywhere;line-height:1.4}
 .cc-missing span{max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
@@ -5342,6 +5345,7 @@ const TURNT=new Set(['turn','end of road','fork','roundabout','rotary','roundabo
 const TURNM=new Set(['left','right','sharp left','sharp right','uturn']);
 function cumOf(c){const k=[0];for(let i=1;i<c.length;i++)k.push(k[i-1]+hav(c[i-1],c[i]));return k}
 function runsFrom(r,cls){
+ r.roadClasses=cls;
  const runs=[];let s=0;for(let i=1;i<=cls.length;i++){if(i===cls.length||cls[i]!==cls[s]){const a=Math.max(0,s-(s>0?1:0)),b=Math.min(r.dense.length-1,i);runs.push({c:cls[s],s:r.dcum[a],e:r.dcum[b],coords:r.dense.slice(a,b+1)});s=i}}return runs}
 function applyRuns(r,runs){
  r.runs=runs;const L=r.dlen||1,sum=c=>runs.filter(x=>c.includes(x.c)).reduce((a,x)=>a+x.e-x.s,0);
@@ -5550,15 +5554,16 @@ function drawMap(){
  const navLike=sc==='nav'||sc==='arrive',showR=['chat','nav','arrive'].includes(sc)&&S.routes;
  if(showR){
   const onId=navLike?S.chosen:S.sel;
-  const compare=showCandidateAreas();
+  const compare=walkComparison(),palette=compare&&walkPalette();
   const list=(navLike?S.routes.filter(r=>r.id===onId):S.routes).slice().sort((a,b)=>(a.id===onId)-(b.id===onId));
   list.forEach(r=>{const on=r.id===onId;
-   const casing=L.polyline(r.coords,{color:'#fff',weight:on?16:8,opacity:on?1:.35,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
-   const line=L.polyline(r.coords,{color:compare?(on?'#0878D1':'#98a3b8'):(ROUTE_COL[r.id]||'#0878D1'),weight:on?10:5,opacity:on?1:.32,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
+   const casing=L.polyline(r.coords,{color:'#fff',weight:on?16:10,opacity:on||compare?1:.35,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
+   const line=L.polyline(r.coords,{color:compare?(on?'#0878D1':'#98a3b8'):(ROUTE_COL[r.id]||'#0878D1'),weight:compare?(on?12:7):(on?10:5),opacity:on?1:(compare ? .85 : .32),lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
+   if(compare)paintWalkSegments(r,on,palette);
    if(!on)[casing,line].forEach(p=>p.on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}));
    if(!navLike){const rk=rank(),ix=rk.findIndex(x=>x.id===r.id),mid=r.coords[Math.floor(r.coords.length*(0.3+0.17*ix))];L.marker(mid,{icon:L.divIcon({className:'',html:`<div class="rtag ${on?'on':''}">${rlabel(r,ix)} ${fmtMin(r.time)}${MD()==='walk'&&S.limitSet&&r.extra>0?' · +'+r.extra+'분':''}</div>`,iconSize:null}),zIndexOffset:on?500:100}).on('click',()=>{S.sel=r.id;S.userSel=true;render();fitView(true)}).addTo(routeLayer)}
-   if(on&&S.lights&&!r.lampOK)r.runs.forEach(x=>L.polyline(x.coords,{color:x.c==='M'?'#FFC247':x.c==='R'?'#9CC8EB':'#151515',weight:8,opacity:1,lineCap:'butt'}).addTo(routeLayer));
-   if(on&&S.lights&&r.lampOK){const active=sc==='chat'?routeOverlayKeys():[],near=new Set(r.lampIdx.map(k=>allLampPts()[k]));
+   if(!compare&&on&&S.lights&&!r.lampOK)r.runs.forEach(x=>L.polyline(x.coords,{color:x.c==='M'?'#FFC247':x.c==='R'?'#9CC8EB':'#151515',weight:8,opacity:1,lineCap:'butt'}).addTo(routeLayer));
+   if(!compare&&on&&S.lights&&r.lampOK){const active=sc==='chat'?routeOverlayKeys():[],near=new Set(r.lampIdx.map(k=>allLampPts()[k]));
     if(!active.includes('lighting')&&!layerIsOn('조명'))new FacilityMarkers([...near],'lighting','조명').addTo(lampLayer);
     if(r.darkRun>=150&&r.darkAt)L.circleMarker(r.darkAt,{radius:9,color:'#151515',weight:2,fillColor:'#151515',fillOpacity:.35}).addTo(lampLayer)}
    if(on)r.gaps.forEach(x=>L.polyline(x.coords,{color:'#fff',weight:3,dashArray:'2 8',lineCap:'round'}).addTo(routeLayer))});
@@ -8012,7 +8017,7 @@ const _nowStr=()=>'';
 /* ===================== 경로 색 의미 + 범례 ===================== */
 const LC={bright:'#FFC247',dark:'#151515',main:'#0878D1',alley:'#0878D1',gap:'#8b95a7'};
 function colorSelected(){
- if(showCandidateAreas())return;
+ if(walkComparison())return;
  const sc=S.screen;if(!['chat','nav','arrive'].includes(sc)||!S.routes)return;
  const m=MD();if(m!=='walk'&&m!=='bike')return;
  const r=route(sc==='chat'?S.sel:S.chosen);if(!r||r.legs||!r.dense)return;
@@ -8026,7 +8031,8 @@ function legendHTML(){const m=MD(),r=S.routes&&route(S.sel);if(!r)return '';
  const row=(c,t,k)=>`<div class="lg-r">${sw(c,k)}<span>${t}</span></div>`;
  let it=[];
  if(m==='bus')it=[row('#0878D1','버스'),row('#FFC247','지하철'),row('#0878D1','도보 구간','dot'),row('#98a3b8','다른 후보')];
- else if(m==='car'||showCandidateAreas())it=[row('#0878D1','선택한 경로'),row('#98a3b8','다른 후보')];
+  else if(walkComparison())it=[row('#0878D1','선택한 경로 테두리'),row('#98a3b8','다른 후보 테두리'),...Object.values(walkPalette()).map(([color,label])=>row(color,label)),row(LC.gap,'자료 없음·미분류')];
+  else if(m==='car')it=[row('#0878D1','선택한 경로'),row('#98a3b8','다른 후보')];
  else{
   if(r.lampOK&&r.brt)it=[row(LC.bright,'밝은 구간<small>큰길·가로등/보안등 30m 이내</small>'),row(LC.dark,'어두울 수 있는 구간')];
   else it=[row(LC.main,'큰길'),row(LC.alley,'골목·이면도로')];
@@ -8244,7 +8250,7 @@ function recommendationReason(route){
 function resultsHTML(){
  const m=MD(),ac=m==='walk'||m==='bike';
  let h=`<div class="topbar"><div class="rbox"><button class="swp" data-act="swapDir" aria-label="출발·도착 바꾸기">${ic('swap',24,'#667580')}</button><div class="rrows"><div class="rrow" data-act="changeStart"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b></div></div><button class="viab" data-act="via" aria-label="경유지 추가">${ic('plus',22,'#99a2ad')}</button><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button><button class="ib sm" data-act="moreMenu" aria-label="더보기">${ic('more',22,'#667580')}</button></div></div>${mtabsHTML()}${m==='walk'&&S.routes?condOpacityHTML():''}</div>
- <div class="rbottom" id="rsheet">${m==='walk'?routeNotice():''}<div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div><div id="cc-reason" class="cc-reason" role="status" hidden></div>`;
+ <div class="rbottom" id="rsheet">${m==='walk'?routeNotice()+(S.routes?.length?walkColorKey():''):''}<div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div><div id="cc-reason" class="cc-reason" role="status" hidden></div>`;
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
   h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
@@ -8612,7 +8618,35 @@ function drawCandidateLayers(routes,keys){
   new FacilityMarkers(points,key,key==='toilet'?p=>'화장실 · '+p[2]:OVL[key].label,key==='turn'?'markerPane':opts.pane).addTo(routeLayer)
  }
 }
-function showCandidateAreas(){return S.screen==='chat'&&MD()==='walk'&&routeOverlayKeys().some(k=>nearbyLayers[k])}
+function walkComparison(){return S.screen==='chat'&&MD()==='walk'}
+function walkPalette(){
+ const keys=routeOverlayKeys();
+ if((keys.includes('lighting')||keys.includes('dark'))&&S.routes?.some(r=>r.lampOK&&r.brt))
+  return {bright:[LC.bright,'밝음 추정'],dark:[LC.dark,'어두움 추정']};
+ return {M:[OVL.major.color,'큰길'],R:[OVL.side.color,'이면도로'],P:['#008875','보행로 추정']}
+}
+function walkColorKey(){
+ const palette=walkPalette();
+ const entries=Object.values(palette);
+ if(S.routes.some(r=>palette.bright?!r.lampOK||!r.brt:!r.roadClasses||r.roadClasses.includes('U')))entries.push([LC.gap,'미확인']);
+ return '<div class="walk-key" aria-label="경로 구간 색상">'+entries.map(([color,label])=>`<span style="--ink:${color}">${label}</span>`).join('')+'</div>'
+}
+function paintWalkSegments(r,on,palette){
+ const d=r.dense;
+ if(!d?.length)return;
+ const types=palette.bright?(r.lampOK&&r.brt?r.brt.map(lit=>lit?'bright':'dark'):null):r.roadClasses;
+ const lines=new Map();
+ for(let start=1,end;start<d.length;start=end){
+  const type=types?.[start];
+  end=start+1;
+  while(end<d.length&&types?.[end]===type)end++;
+  if(!lines.has(type))lines.set(type,[]);
+  lines.get(type).push(d.slice(start-1,end))
+ }
+ for(const [type,segments] of lines){
+  L.polyline(segments,{color:palette[type]?.[0]||LC.gap,weight:on?7:4,opacity:on?1:.85,lineCap:'butt',lineJoin:'round',interactive:false,className:'walk-segment'}).addTo(routeLayer)
+ }
+}
 function drawOvl(){
  const keys=S.screen==='chat'&&MD()==='walk'&&S.routes?routeOverlayKeys():[];
  if(!keys.length)return;
