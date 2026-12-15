@@ -6059,6 +6059,7 @@ const addRecent=d=>{if(!d)return;const rc=LS.get(K('recent'),[]).filter(x=>x.nam
 
 const ONB=[{t:'평소 쓰는 말로 길 찾기',d:'목적지와 원하는 조건을 한 문장에',preview:'장소와 조건 검색 예시'},{t:'경로 후보를 한눈에',d:'시간·거리·방향 전환을 나란히',preview:'도보 경로 결과 예시'},{t:'근거와 한계를 솔직하게',d:'밝기·소음 추정값과 그 근거',preview:'경로 비교 예시'}];
 function finishOnboarding(){
+ LS.set('bk_onboarding_done',true);
  const profile=LS.get('bk_user',null),destination=profile&&Object.hasOwn(USERS,profile.persona)?'home':'who';
  if(!framePreview&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const shade=document.createElement('div');
@@ -8982,7 +8983,8 @@ function wayIntroHTML(){
 /* 시작 */
 async function startApp(){
 await loadWalkingData();
-const _u=LS.get('bk_user',null);fresh(_u&&USERS[_u.persona]?_u.persona:'minjun');
+const user=LS.get('bk_user',null),hasUser=user&&Object.hasOwn(USERS,user.persona);
+ fresh(hasUser?user.persona:'minjun');
 if(framePreview){
 // The overview uses the same renderers as the app with an isolated example trip.
 (()=>{
@@ -9044,8 +9046,11 @@ if(framePreview){
  const mapOK=await initMap();try{initOursLayers()}catch(e){console.warn("layers",e)}try{initLive()}catch(e){console.warn('live',e)}
  S.screen='splash';render();if(mapOK)fitView(false);
  loadEnv();
+ if(hasUser||LS.get('bk_onboarding_done',false)){
+  go(hasUser?'home':'who',{animate:false});return
+ }
  setTimeout(()=>{
-  if(S.screen!=='splash')return;
+ if(S.screen!=='splash')return;
   S.onb=0;go('onb')
  },WAY_INTRO_MS);
 }
