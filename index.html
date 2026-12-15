@@ -5106,6 +5106,14 @@ button.rh-logo:focus-visible{outline:2px solid var(--b);outline-offset:3px}
  width:100%;min-height:51px;padding:8px 13px;text-align:left;color:var(--my-ink);
  font-size:var(--ui-action);letter-spacing:-.017em;text-decoration:none;
 }
+.profile-reset{display:block;margin:24px auto 0;min-height:44px;padding:8px 16px;font-size:14px;font-weight:650;color:#b52935}
+.reset-dialog{margin:auto;width:min(340px,calc(100% - 40px));max-height:85dvh;border:0;border-radius:22px;padding:23px;background:white;color:#172432;box-shadow:0 12px 42px #101c3033;overflow-wrap:anywhere}
+.reset-dialog::backdrop{background:#101c3066}
+.reset-dialog h3{font-size:19px;line-height:1.4;margin:0}
+.reset-dialog p{margin:12px 0;color:#485563;line-height:1.6;font-size:14px;word-break:keep-all}
+.reset-dialog form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.reset-dialog button{border-radius:13px;background:#edf1f6;color:#253345;font-weight:700;font-size:15px;min-height:46px}
+.reset-dialog button[value="reset"]{background:#bb2736;color:white}
 .my-menu-row + .my-menu-row,.my-panel + .my-menu-row{border-top:1px solid var(--my-line)}
 .my-menu-row:active,.my-profile:active,.my-head button:active{background:#ecf3fc}
 .my-menu-row:focus-visible,.my-profile:focus-visible,.my-page button:focus-visible,.my-page a:focus-visible{
@@ -6753,13 +6761,40 @@ function deleteMyHistoryItem(index){
  refreshMyHistory();
  toast(S.guideHistory.length===trips.length?'안내 기록을 지웠어요':'기록을 지우지 못했어요');
 }
+function confirmProfileReset(){
+ if(framePreview||S.screen!=='my'||S.myPage!=='account'||document.querySelector('.reset-dialog'))return;
+ const persona=S.persona,dialog=document.createElement('dialog');
+ dialog.className='reset-dialog';
+ dialog.setAttribute('aria-labelledby','reset-title');
+ dialog.setAttribute('aria-describedby','reset-scope reset-result');
+ dialog.innerHTML='<h3 id="reset-title">프로필을 초기화할까요?</h3>'+
+  '<p id="reset-scope">이 브라우저에 저장된 '+esc(USERS[persona].name)+'님의 프로필 정보, 길 취향과 학습 내용, 저장한 장소, 최근 목적지와 안내 기록이 삭제돼요.</p>'+
+  '<p id="reset-result">삭제한 정보는 복구할 수 없어요. 초기화하면 처음 사용 안내부터 다시 시작해요.</p>'+
+  '<form method="dialog"><button value="cancel" autofocus>취소</button><button value="reset">초기화</button></form>';
+ dialog.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});
+ dialog.addEventListener('close',()=>{
+  dialog.remove();
+  if(dialog.returnValue!=='reset'||persona!==S.persona||S.screen!=='my'||S.myPage!=='account')return;
+  try{
+   const current=JSON.parse(localStorage.getItem('bk_user'));
+   if(current?.persona!==persona){toast('프로필이 변경됐어요. 새로고침해 주세요.');return}
+   const keys=['learn','feedback','mutedLearned','trips','lastreq','tsel','tasted','saved','recent'].map(K);
+   if(persona==='me')keys.push(PROF_KEY);
+   keys.push('bk_onboarding_done','bk_user');
+   for(const key of keys)localStorage.removeItem(key);
+  }catch{toast('초기화를 완료하지 못했어요. 브라우저 저장 권한을 확인해 주세요.');return}
+  location.reload()
+ });
+ document.body.append(dialog);dialog.showModal()
+}
 function myAccountHTML(user){
  const home=user.places.find(([label])=>label==='집')?.[1];
  const work=user.places.find(([label])=>label==='회사'||label==='학교');
  const rows=[['이름',user.name],['집',home?.name],[work?.[0]||'회사·학교',work?.[1].name]];
  return `<section class="my-group">
   <dl class="my-list" aria-label="내 계정 정보">${rows.map(([label,value])=>`<div class="my-value-row"><dt>${label}</dt><dd${value?'':' class="is-empty"'}>${esc(value||'미등록')}</dd></div>`).join('')}</dl>
- </section><section class="my-group"><div class="my-list">${myMenuRow('내 정보 수정','user','switchUser')}</div></section>`
+ </section><section class="my-group"><div class="my-list">${myMenuRow('내 정보 수정','user','switchUser')}</div></section>
+<button class="profile-reset" type="button" data-act="resetProfile">프로필 초기화</button>`
 }
 function myPreferencesHTML(){
  const conditions=phrase();
@@ -7225,6 +7260,7 @@ document.addEventListener('click',async e=>{
    S.tsel=d.ids.slice();LS.set(K('tsel'),S.tsel);const pc=prefConds();S.conds=pc.conds;S.limit=pc.limit??5;S.limitSet=pc.limit!=null;
    LS.set(K('tasted'),true);S.tasted=true;S.routes=null;go(S.tfrom==='my'?'my':'home');toast('취향을 저장했어요');break}
   case 'tasteSkip':{if(S.tfrom==='who'){S.tsel=[];LS.set(K('tsel'),[]);LS.set(K('tasted'),true);S.tasted=true}go(S.tfrom==='my'?'my':'home');break}
+  case 'resetProfile':confirmProfileReset();break;
   case 'switchUser':S.profileReturn=S.screen==='my'&&S.myPage==='account'?'account':null;S.prof=null;go('who');break;
   case 'goMy':openMy();break;
   case 'closePlace':S.place=null;go('map',{keepMapView:true});break;
