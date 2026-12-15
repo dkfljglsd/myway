@@ -1061,6 +1061,11 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .metric-value[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 18%,white);box-shadow:inset 0 -3px var(--ink);color:#152335;text-decoration:none}
 .cmp-window{position:relative}
 .rcards.folded .cmp-window{display:none}
+#rsheet{overflow-y:auto;scrollbar-width:none}
+#rsheet.tight .rbar{padding-bottom:calc(var(--bot) + 8px)!important}
+.ui:has(> #rsheet.tight) .rrow{height:34px!important;min-height:34px!important}
+#rsheet.tight .cmp-window .cmp-list{max-height:100px}
+#rsheet.tight .rcd:has(.rcd-stats){padding-block:6px!important}
 .walk-delta{display:none}
 .rcards.walk-summary.folded .rcd-brief{display:none}
 .rcards.walk-summary.folded .route-pick-reason{display:block!important}
@@ -7087,6 +7092,7 @@ function render({focusSearch=true,revealRoute=false}={}){
  bindLocationPosition(ui);
  const cards=ui.querySelector('#rsheet .rcards');
  syncRouteCards(cards,cardState,revealRoute,motion);
+ if(sc==='chat')layoutRouteSheet(ui.querySelector('#rsheet'));
  if(sc==='home'){
   ui.querySelector('.rh-map').prepend(mapElement);
   const home=ui.querySelector('.rh-scroll'),background=home.querySelector('.rh-places-bg');
@@ -7113,6 +7119,28 @@ function devHTML(){const sam=S.persona==='minjun'?['조금 돌아가도 덜 꺾�
  <button class="rs" data-act="reset">처음으로 되돌리기</button>`}
 
 /* ===================== 이동·흐름 ===================== */
+// The top bar and the sheet share the map's coordinate system, including in the phone preview.
+function layoutRouteSheet(sheet){
+ const bar=sheet?.parentElement.querySelector(':scope > .topbar'),tabs=bar?.querySelector('.mtabs');
+ if(!tabs)return 0;
+ const edge=()=>bar.offsetTop+tabs.offsetTop+tabs.offsetHeight;
+ const height=sheet.parentElement.clientHeight;
+ sheet.classList.remove('tight');
+ sheet.classList.toggle('tight',height-edge()-sheet.scrollHeight<160);
+ const top=edge();
+ sheet.style.maxHeight=Math.max(120,height-top-130)+'px';
+ return top;
+}
+function fitSearchRoutes(points,options){
+ const sheet=$('#rsheet'),top=layoutRouteSheet(sheet);
+ const bounds=L.latLngBounds(points).extend(S.start.ll);
+ if(S.dest)bounds.extend(S.dest.ll);
+ for(const via of S.via||[])if(S.dest&&!via.done)bounds.extend(via.ll);
+ // The destination pin extends 42 px above its anchor, the start marker only 11 px.
+ const northPin=S.dest&&S.dest.ll[0]>=bounds.getCenter().lat;
+ const bottom=sheet?.offsetHeight||0;
+ map.fitBounds(bounds,{...options,paddingTopLeft:[26,top+(northPin?52:26)],paddingBottomRight:[26,bottom+26]});
+}
 function fitView(animate=true,selectedRoute){
  if(!map)return;map.invalidateSize();const sc=S.screen,opt={animate,duration:.45,maxZoom:17.5};
  const hs=($('#hsheet')||$('#rsheet')),bottom=(hs?hs.offsetHeight:sheetPx(Math.min(S.snap,1)))+14;
@@ -7123,12 +7151,13 @@ function fitView(animate=true,selectedRoute){
   else map.setView(places[0]?.ll||ME?.ll||S.start.ll,16,{animate:false});
   return
  }
- if(sc==='chat'&&!S.dest){const p=S.start.ll,d=.0035;map.fitBounds([[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]],{...opt,paddingTopLeft:[10,150],paddingBottomRight:[10,bottom],maxZoom:16});return}
+ if(sc==='chat'&&!S.dest){const p=S.start.ll,d=.0035;fitSearchRoutes([[p[0]-d,p[1]-d],[p[0]+d,p[1]+d]],{...opt,maxZoom:16});return}
  if(sc==='place'&&S.place){const ps=$('#psheet');map.fitBounds([S.start.ll,S.place.ll],{...opt,paddingTopLeft:[40,120],paddingBottomRight:[40,(ps?ps.offsetHeight:260)+24]});return}
  if(sc==='chat'||sc==='arrive'){
   const coords=sc==='chat'?(selectedRoute?.coords||S.routes?.flatMap(r=>r.coords)):route(S.chosen)?.coords;
   const pts=coords||[S.start.ll,S.dest.ll];
-  map.fitBounds(pts,{...opt,paddingTopLeft:[24,sc==='chat'?150:120],paddingBottomRight:[24,bottom]})
+  if(sc==='chat')fitSearchRoutes(pts,opt);
+  else map.fitBounds(pts,{...opt,paddingTopLeft:[24,120],paddingBottomRight:[24,bottom]})
  }
 }
 function go(sc,opts={}){
@@ -7492,7 +7521,7 @@ usePrefs(next);
    if(cards.classList.contains('walk-summary'))S.walkExpanded=!folded;
    else S.cardsFold=folded;
    cards.querySelectorAll('.rcd-fold').forEach(b=>{b.setAttribute('aria-expanded',String(!folded));b.setAttribute('aria-label',folded?'경로 정보 펼치기':'경로 정보 접기')});
-   if(cards.classList.contains('walk-summary'))fitView(!matchMedia('(prefers-reduced-motion: reduce)').matches,S.userSel?route(S.sel):undefined);
+   if(S.screen==='chat')fitView(!matchMedia('(prefers-reduced-motion: reduce)').matches,S.userSel?route(S.sel):undefined);
 
    break
   }
