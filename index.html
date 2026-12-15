@@ -7492,6 +7492,7 @@ usePrefs(next);
    if(cards.classList.contains('walk-summary'))S.walkExpanded=!folded;
    else S.cardsFold=folded;
    cards.querySelectorAll('.rcd-fold').forEach(b=>{b.setAttribute('aria-expanded',String(!folded));b.setAttribute('aria-label',folded?'경로 정보 펼치기':'경로 정보 접기')});
+   if(cards.classList.contains('walk-summary'))fitView(!matchMedia('(prefers-reduced-motion: reduce)').matches,S.userSel?route(S.sel):undefined);
 
    break
   }
