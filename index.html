@@ -1059,6 +1059,14 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .cmp-row .better{color:#0065ad}.cmp-row .worse{color:#bd142a}
 .metric-value{min-width:35px;padding:1px 4px;border-radius:6px;color:#075da6;text-decoration:underline dotted;text-underline-offset:3px}
 .metric-value[aria-pressed="true"]{background:color-mix(in srgb,var(--ink) 18%,white);box-shadow:inset 0 -3px var(--ink);color:#152335;text-decoration:none}
+.cmp-window{position:relative}
+.rcards.folded .cmp-window{display:none}
+.rcd .cmp-window .cmp-list{max-height:134px;gap:2px;overscroll-behavior-y:contain;scroll-padding-bottom:34px}
+.cmp-window .cmp-row{min-height:32px}
+.cmp-window .metric-value{min-width:42px;min-height:32px}
+.cmp-more:not([hidden]){position:absolute;inset:auto 0 0;width:100%;height:32px;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;background:#e5f2ff;color:#075da6;font-size:13px;font-weight:700;box-shadow:0 -5px 8px rgba(255,255,255,.92)}
+.cmp-more::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.cmp-more:active{background:#cde6ff}
 .walk-key.multi{gap:3px 8px}.walk-key.multi span{white-space:nowrap}
 .leaflet-marker-icon.candidate-camera.in-focus{opacity:1!important;z-index:1000!important}
 .in-focus .map-symbol{outline:2px solid white;scale:1.13}
@@ -6951,7 +6959,31 @@ function animateScreenContent(ui,sc,changed,oldScrim){
   setTimeout(()=>oldScrim.remove(),170)
  }
 }
+const metricListObserver=compareTrial&&window.ResizeObserver?new ResizeObserver(entries=>{
+ for(const {target} of entries)updateMetricHint(target);
+}):null;
+function updateMetricHint(list){
+ const more=list.nextElementSibling;
+ more.hidden=!list.clientHeight||list.scrollHeight-list.scrollTop-list.clientHeight<=1;
+ if(more.hidden)return;
+ const edge=more.offsetTop+1;
+ const first=Array.from(list.children).findIndex(row=>row.offsetTop+row.offsetHeight-list.scrollTop>edge);
+ more.dataset.next=first;
+ const label='조건 '+(list.children.length-first)+'개 더 보기';
+ if(more.textContent!==label)more.textContent=label;
+}
+function bindMetricLists(cards,previous){
+ metricListObserver?.disconnect();
+ if(!cards)return;
+ for(const list of cards.querySelectorAll('.cmp-window .cmp-list')){
+  list.scrollTop=previous?.metrics?.[list.closest('.rcd').dataset.id]||0;
+  list.addEventListener('scroll',()=>updateMetricHint(list),{passive:true});
+  metricListObserver?.observe(list);
+  updateMetricHint(list);
+ }
+}
 function syncRouteCards(cards,previous,reveal,motion){
+ if(compareTrial)bindMetricLists(cards,previous);
  if(!cards||!S.routes)return;
  cards.routeSet=S.routes;
  cards.routeSelection=S.sel;
@@ -7016,6 +7048,7 @@ function render({focusSearch=true,revealRoute=false}={}){
  if(S.devOpen)h+=`<div class="scrim" data-act="devClose"><div class="msheet dev"><div class="grab"><i></i></div>${devHTML()}<button class="rs" data-act="devClose">닫기</button></div></div>`;
  const previousCards=ui.querySelector('#rsheet .rcards');
  const cardState=previousCards&&previousCards.routeSet===S.routes?{
+  metrics:compareTrial?Object.fromEntries(Array.from(previousCards.querySelectorAll('.cmp-window .cmp-list'),list=>[list.closest('.rcd').dataset.id,list.scrollTop])):null,
   offset:previousCards.scrollLeft,selection:previousCards.routeSelection,revealing:previousCards.revealingRoute
  }:null;
  const previousTab=ui.querySelector('.tab-indicator');
@@ -7450,6 +7483,13 @@ usePrefs(next);
    S.cardsFold=!S.cardsFold;
    const cards=el.closest('.rcards');cards.classList.toggle('folded',S.cardsFold);
    cards.querySelectorAll('.rcd-fold').forEach(b=>{b.setAttribute('aria-expanded',String(!S.cardsFold));b.setAttribute('aria-label',S.cardsFold?'경로 정보 펼치기':'경로 정보 접기')});
+   break
+  }
+  case 'moreMetrics':{
+   const list=el.previousElementSibling;
+   const first=list.children[el.dataset.next];
+   const top=first&&first.offsetTop>list.scrollTop?first.offsetTop:list.scrollTop+list.clientHeight-el.offsetHeight;
+   list.scrollTo({top,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
    break
   }
   case 'markMetric':{
@@ -8335,7 +8375,9 @@ function refStats(r){
   const time=conditionEvidence(r,'fast');
   const rows=metrics.map(({axis,label,value,change,tone})=>
    `<div class="cmp-row">${sIc(statIcons[axis]||ICP.pin,'currentColor',15)}<span>${esc(label)}</span><b>${metricValue(axis,label,value)}</b>${r.id===base.id?'':`<small class="${tone}">${change}</small>`}</div>`).join('');
-  return `${hardStairs()&&r.stairM>0?`<div class="rcd-bad">계단 ${r.stairM}m 포함</div>`:''}<div class="cmp-title"><b>${title}</b><small>${esc(time.replace(/^최단 대비\s*/,''))}</small></div><div class="rcd-stats cmp-list">${rows}</div>${briefRow(metrics.map(({axis,value})=>[axis,value]))}`
+  const list=`<div class="rcd-stats cmp-list">${rows}</div>`;
+  const details=compareTrial?`<div class="cmp-window">${list}<button type="button" class="cmp-more" data-act="moreMetrics" hidden></button></div>`:list;
+  return `${hardStairs()&&r.stairM>0?`<div class="rcd-bad">계단 ${r.stairM}m 포함</div>`:''}<div class="cmp-title"><b>${title}</b><small>${esc(time.replace(/^최단 대비\s*/,''))}</small></div>${details}${briefRow(metrics.map(({axis,value})=>[axis,value]))}`
  }
 
  const keys=Object.keys(S.conds).filter(k=>S.conds[k]>0).sort((a,b)=>S.conds[b]-S.conds[a]);
