@@ -527,7 +527,7 @@ body{background:#dfe3ea}
 .mbar{height:5px!important;margin-top:6px!important}
 .tseg{height:19px!important;margin:5px 0 4px!important}.tsg{font-size:10.5px!important}
 .rbar{height:calc(46px + var(--bot))!important}.rbar button{font-size:16px!important}
-.rfloat{padding-bottom:2px!important}
+.rfloat{padding-block:5px 7px!important}
 .aibtn{padding:5px 11px!important;font-size:12.5px!important}
 .rfloat .cc{padding:4px 9px!important;font-size:12px!important}
 /* 위쪽 출발·도착 카드 · 이동수단 탭 얇게 */
@@ -667,7 +667,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rcd-stats{margin-top:6px}.rcd-stats svg{width:20px;height:20px}
 .rcd-stats small{font-size:11.5px}.rcd-stats small i{display:inline;margin-left:3px}
 .rcd::after{height:22px;width:38%}
-.rfloat .cc{background:rgba(255,255,255,.78)!important;box-shadow:none!important;border-radius:6px!important;font-weight:500!important;color:#555!important;padding:3px 8px!important;font-size:11.5px!important;pointer-events:none;cursor:default}
+.rfloat .cc{background:rgba(255,255,255,.78)!important;display:inline-flex;align-items:center;min-height:28px;border-radius:999px!important;font-weight:500!important;color:#555!important;padding:3px 8px!important;font-size:11.5px!important;pointer-events:none;cursor:default}
 
 /* 카드 더 작게 */
 .rcd{width:66%!important;padding:8px 14px 26px!important;border-radius:22px!important}
@@ -838,14 +838,10 @@ body:has(.rview) .ours-ctl2{display:none!important}
 /* 추천 경로 배지를 다른 카드 라벨(큰길 위주 등)과 같은 크기로 */
 .rcd-t .route-pick-badge{padding:1px 8px;font-size:11px;font-weight:800;line-height:inherit;gap:4px}
 .rcd-t .route-pick-badge svg{width:11px;height:11px}
-.rfloat .cc.cc{background:rgba(255,255,255,.62)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.rfloat .cc.cc:is(.pref-positive,.pref-negative){background:color-mix(in srgb,var(--pref-light) 62%,transparent)!important}
-.rfloat .aibtn{background:rgba(8,120,209,.85);box-shadow:none}
-.cc[data-new]{position:relative}
-.cc[data-new]::after{content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)}
-.cc[data-new="fade"]::after{animation:ccNewRing 2s ease-out both;animation-delay:var(--nd,0ms)}
-@keyframes ccNewRing{0%,55%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.cc[data-new="fade"]::after{animation:none;opacity:0}}
+.rfloat .cc.cc{background:rgba(255,255,255,.94)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.rfloat .cc.cc:is(.pref-positive,.pref-negative){background:color-mix(in srgb,var(--pref-light) 92%,transparent)!important}
+.rfloat .aibtn{background:#0878D1}
+.rfloat .cc:focus-visible{outline:2px solid #075299;outline-offset:1px}
 .leaflet-marker-icon.candidate-camera{opacity:var(--cond-op,.55)}
 .leaflet-candidateSurroundings-pane .leaflet-marker-icon.candidate-camera{opacity:var(--cond-mk,.55)}
 .cond-op{pointer-events:auto;align-self:flex-start;display:flex;align-items:center;width:64px;height:28px;margin:3px 0 0 45px}
@@ -6602,16 +6598,8 @@ function placeHTML(){const p=S.place;if(!p)return '';const sv=isSaved(p);
  <div class="sheet auto" id="psheet"><div class="grab"><i></i></div><div class="sbody"><div class="plhd"><div style="min-width:0"><h2 class="sh" style="margin:0">${esc(p.name)}</h2><p class="mini" style="margin:4px 0 0">${esc(p.sub||'')}</p></div><button class="starb" data-act="toggleSave" aria-label="저장">${ic('star',24,sv?'currentColor':'#667580')}</button></div>
  <div class="pmeta">${ic('walk',18,'#667580')} 도보 약 ${walkMin(p)}분 · ${distTxt(p)}</div>
  <div class="two" style="margin-top:14px"><button class="btn b3" data-act="back">뒤로</button><button class="btn b1 blue" data-act="startRoute" data-k="place">${ic('dirfab',20,'#fff')} 길찾기</button></div></div></div>`}
-const NEW_COND_MS=2000;
-function markNewConds(base){const had=base?.conds||{},keys=Object.keys(S.conds).filter(k=>had[k]!==S.conds[k]),lim=S.limitSet&&base?.limit==null;S.newConds=keys.length||lim?{keys,lim,t:0}:null}
-function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.includes(key)))return '';
- if(!S.routes||S.loading)return ' data-new="hold"';
- if(!n.t)n.t=Date.now();
- const gone=Date.now()-n.t;
- if(gone>=NEW_COND_MS){S.newConds=null;return ''}
- return ` data-new="fade" style="--nd:-${gone}ms"`}
 function condRow(){const k=Object.keys(S.conds).sort((a,b)=>S.conds[b]-S.conds[a]);const a=k.map(conditionChip);
- if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);
+ if(S.limitSet)a.push(`<span class="cc on">${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);
  if(!a.length)a.push('<span class="cc">최단 시간 기준</span>');
  if(MD()==='walk')a.push(...missingLabels(S.unsupported).map(missingChip));
  return a.join('')
@@ -7211,7 +7199,7 @@ async function resolveTrip(trip,version){
   const start=trip.origin?{name:'출발',sub:trip.origin.name,ll:trip.origin.ll}:S.start;
   if(hav(start.ll,trip.destination.ll)<80){toast('출발지와 너무 가까워요');trip.destination=null;trip.destinationText='';return resolveTrip(trip,version)}
   if(trip.origin&&!S.tripOrigin)S.tripOrigin=S.start;
-  S.start=start;usePrefs(trip.base);applyU(trip.update);markNewConds(trip.base);
+  S.start=start;usePrefs(trip.base);applyU(trip.update);
 S.nextMissing=trip.missing||[];
   S.pendingTrip=null;S.sbusy=false;S._keepVia=S.returnToRoute;
   if(trip.urgent&&!trip.destination.toiletDestination){
@@ -7415,7 +7403,7 @@ document.addEventListener('click',async e=>{
 S.editOpen=false;if(!changes.length&&!urgent){render();break}
    S.nextPreviousWalk=MD()==='walk'?route(S.sel):null;
 S.nextMissing=S.unsupported;
-usePrefs(next);markNewConds(base);
+usePrefs(next);
    if(urgent){if(ME)S.start={name:'현재 위치',sub:meSub||'내 위치',ll:ME.ll};insertUrgentToilet(S.dest)}
    S._keepVia=true;startRoute(S.dest,true);S._keepVia=false;break}
   case 'detailClose':if(el.classList.contains('scrim')&&e.target!==el)break;S.detailOpen=false;render();break;
@@ -8496,9 +8484,9 @@ function conditionSymbol(key){
 function conditionChip(k){
  const key=MD()==='walk'&&condOverlay(k),tone=preferenceTone[k]||'';
  const label=k==='stairs'?'계단 없는 길 · '+(hardStairs()?'필수':'선호'):CL[k];
- if(!key||!OVL[key])return `<span class="cc on ${tone}"${newCondAttr(k)}>${label}</span>`;
+ if(!key||!OVL[key])return `<span class="cc on ${tone}">${label}</span>`;
  const on=routeOverlayKeys().includes(key),name=overlayName(key);
- return `<button type="button" class="cc on ${tone} cc-map${on?'':' cc-off'}" data-act="condMap" data-cond="${k}" data-v="${key}" aria-pressed="${on}" aria-label="${label}, 지도에 ${name} 표시" title="${name} 표시 ${on?'숨기기':'켜기'}"${newCondAttr(k)}><span class="cc-key" aria-hidden="true">${conditionSymbol(key)}</span>${label}</button>`
+ return `<button type="button" class="cc on ${tone} cc-map${on?'':' cc-off'}" data-act="condMap" data-cond="${k}" data-v="${key}" aria-pressed="${on}" aria-label="${label}, 지도에 ${name} 표시" title="${name} 표시 ${on?'숨기기':'켜기'}"><span class="cc-key" aria-hidden="true">${conditionSymbol(key)}</span>${label}</button>`
 }
 function routeOverlayKeys(){
  const features=COND_OVERLAY;
