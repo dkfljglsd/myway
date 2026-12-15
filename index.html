@@ -15,8 +15,15 @@
  manifest.start_url=new URL(location.pathname,location.href).href;manifest.scope=new URL(".",location.href).href;
  const link=document.createElement("link");link.rel="manifest";link.href=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"}));document.head.append(link)}
 </script>
-<script type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;type=content-script&amp;dmn=file.notion.com&amp;url=https%3A%2F%2Ffile.notion.com%2Ff%2Ff%2F93d11ceb-7325-81c7-b527-000380f7a9c9%2Ff32d1a92-01d0-4391-9cae-a00ee4feae13%2Fbright_app.html%3Ftable%3Dblock%26id%3D42311ceb-7325-8058-8fa7-ec2a13e3dc9c%26spaceId%3D93d11ceb-7325-81c7-b527-000380f7a9c9%26expirationTimestamp%3D1795651200000%26signature%3DLe-ffu9tyPUpvs63WRM85lzgpkNK-VWVpFLXolLIo34%26download%3Dtrue%26downloadName%3Dbright_app.html&amp;app=firefox.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;type=content-script&amp;dmn=file.notion.com&amp;url=https%3A%2F%2Ffile.notion.com%2Ff%2Ff%2F93d11ceb-7325-81c7-b527-000380f7a9c9%2Ff32d1a92-01d0-4391-9cae-a00ee4feae13%2Fbright_app.html%3Ftable%3Dblock%26id%3D42311ceb-7325-8058-8fa7-ec2a13e3dc9c%26spaceId%3D93d11ceb-7325-81c7-b527-000380f7a9c9%26expirationTimestamp%3D1795651200000%26signature%3DLe-ffu9tyPUpvs63WRM85lzgpkNK-VWVpFLXolLIo34%26download%3Dtrue%26downloadName%3Dbright_app.html&amp;app=firefox.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script>
+const leafletReady=new Promise(resolve=>{
+ const script=document.createElement('script');
+ script.onload=script.onerror=()=>resolve();
+ script.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+ document.head.appendChild(script)
+});
+</script>
 <style>
 :root{--g:#0878D1;--gd:#0665AF;--gs:#E3F0FA;--b:#0878D1;--bs:#E3F0FA;--t:#151515;--m:#6b7280;--l:#e5e7eb;--bg:#f4f5f7;--w:#fff;--r:#E60018;--y:#FFC247;--save-tint:#fff3d8;--save-ink:#724a00;--dest-tint:#ffedf0;--dest-ink:#c7112b;--o:#9A5B00;--os:#fff4e5;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -163,6 +170,8 @@ input[type=range]{width:100%;accent-color:var(--g)}
 
 
 .leaflet-container{background:#e9e7e0;font-family:inherit;touch-action:none}
+#map[aria-busy=true]{background:#edf1f4}
+#map[aria-busy=true]::before{content:'지도를 불러오는 중…';position:absolute;inset:0;display:grid;place-items:center;color:#526477;font-size:14px}
 .leaflet-control-attribution{font-size:9.5px!important;background:rgba(255,255,255,.7)!important;padding:1px 5px!important}
 .leaflet-bottom.leaflet-right{z-index:5}
 .me{position:relative;width:22px;height:22px}
@@ -5494,17 +5503,14 @@ function mountGoogleTiles(session){
  }
  map.on('moveend',updateViewport);updateViewport();
 }
-async function initMap(){
- if(!window.L){$('#map').innerHTML='<div style="padding:90px 24px;text-align:center;color:#666">지도를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>';return false}
- map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,tap:true}).setView(START.ll,15.5);
+function initMap(tiles){
+ if(!window.L){$('#map').removeAttribute('aria-busy');$('#map').innerHTML='<div style="padding:90px 24px;text-align:center;color:#666">지도를 불러오지 못했어요.<br>인터넷 연결을 확인해 주세요.</div>';return false}
+ FacilityMarkers=createFacilityMarkers();
+ map=L.map('map',{zoomControl:false,attributionControl:false,zoomSnap:.5,tap:true}).setView(S.start.ll,16);
  map.attributionControl=L.control.attribution({position:'bottomright',prefix:false}).addTo(map);
- let tiles;
- if(mapsBrowserKey){
-  try{tiles=await createGoogleTileSession()}catch(error){console.warn(error.message)}
- }
+ $('#map').removeAttribute('aria-busy');
  if(tiles){
   mountGoogleTiles(tiles);
-  googlePlacesEnabled=!!window.google?.maps?.importLibrary;
  }else{
  const localFile=location.protocol==='file:';
  const tileUrl=localFile?'https://tile.openstreetmap.de/{z}/{x}/{y}.png':'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -8356,7 +8362,8 @@ function attachLamps(rs){
   r.litShare=Math.round(okN/d.length*100);r.darkRun=Math.round(best);r.darkAt=d[bestEnd];r.brt=brt})}
 
 /* --- 지도 레이어: 가로등(확대해야 보임) --- */
-const FacilityMarkers=window.L?.Layer.extend({
+let FacilityMarkers;
+function createFacilityMarkers(){return L.Layer.extend({
  initialize(points,key,tip,pane='markerPane'){
   this.points=points;this.key=key;this.icon=symbolIcon(key);this.tip=tip;this.pane=pane
  },
@@ -8373,7 +8380,7 @@ const FacilityMarkers=window.L?.Layer.extend({
    L.marker(p.slice(0,2),{pane:this.pane,icon:this.icon,keyboard:false,interactive:this.pane==='markerPane',title:label,alt:label}).bindTooltip(label).addTo(this.group)
   }
  }
-});
+})}
 
 /* --- 경로 위 강조: 어두운 구간 · 오르막 · 비상벨 · 술집 · 횡단 · 계단 --- */
 const OVL={
@@ -9010,11 +9017,23 @@ function wayIntroHTML(){
 }
 
 /* 시작 */
+async function prepareMap(walking){
+ const target=$('#map');
+ target.setAttribute('aria-busy','true');
+ const sdk=loadGoogleMaps().catch(error=>console.warn(error.message));
+ const session=mapsBrowserKey?createGoogleTileSession().catch(error=>{console.warn(error.message);return null}):null;
+ const [tiles]=await Promise.all([session,leafletReady,walking]);
+ if(!initMap(tiles))return;
+ if(tiles)sdk.then(()=>{googlePlacesEnabled=!!window.google?.maps?.importLibrary});
+ try{initOursLayers()}catch(e){console.warn('layers',e)}
+ try{initLive()}catch(e){console.warn('live',e)}
+ drawMap();fitView(false)
+}
 async function startApp(){
-await loadWalkingData();
 const user=LS.get('bk_user',null),hasUser=user&&Object.hasOwn(USERS,user.persona);
  fresh(hasUser?user.persona:'minjun');
 if(framePreview){
+ await loadWalkingData();
 // The overview uses the same renderers as the app with an isolated example trip.
 (()=>{
  const groups=[
@@ -9071,21 +9090,28 @@ if(framePreview){
  }catch(error){parent.postMessage({type:'myway-frames-error',message:String(error.message)},'*')}
 })();
 }else{
- try{await loadGoogleMaps()}catch(error){console.warn(error.message)}
- const mapOK=await initMap();try{initOursLayers()}catch(e){console.warn("layers",e)}try{initLive()}catch(e){console.warn('live',e)}
  const returning=hasUser||LS.get('bk_onboarding_done',false);
- const resume=()=>go(hasUser?'home':'who',{animate:false});
- loadEnv();
- if(returning&&matchMedia('(prefers-reduced-motion: reduce)').matches){
-  resume();return
- }
+ const skip=returning&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  S.introMs=returning?WAY_RETURN_MS:WAY_INTRO_MS;
- S.screen='splash';render();if(mapOK)fitView(false);
- setTimeout(()=>{
-  if(S.screen!=='splash')return;
-  if(returning){resume();return}
-  S.onb=0;go('onb')
- },S.introMs);
+ S.screen='splash';
+ if(!skip)render();
+ const intro=skip?Promise.resolve():new Promise(resolve=>setTimeout(resolve,S.introMs));
+ // Give the opening screen a paint before decoding the embedded walking graph.
+ const walking=new Promise(resolve=>{
+  if(skip||document.hidden)resolve();
+  else requestAnimationFrame(()=>setTimeout(resolve,0))
+ }).then(loadWalkingData);
+ prepareMap(walking).catch(error=>{
+  console.warn('지도 초기화 실패',error);
+  const target=$('#map');
+  target.removeAttribute('aria-busy');
+  if(!map)target.textContent='지도를 불러오지 못했어요.'
+ });
+ loadEnv();
+ await Promise.all([intro,walking]);
+ if(S.screen!=='splash')return;
+ if(returning){go(hasUser?'home':'who',{animate:false});return}
+ S.onb=0;go('onb')
 }
 }
 startApp().catch(error=>{
