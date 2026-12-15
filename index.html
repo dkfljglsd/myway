@@ -1059,7 +1059,8 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .in-focus .map-symbol{outline:2px solid white;scale:1.13}
 .walk-key .emphasis{font-weight:800;text-decoration:underline;text-decoration-color:var(--ink);text-underline-offset:2px}
 .walk-key .band:before{background:linear-gradient(var(--ink) 30%,transparent 30% 70%,var(--ink) 70%);height:8px}
-.walk-key .proximity:before{width:8px;height:8px;border-radius:50%}
+.walk-key .reach:before{height:9px;border-radius:2px;background:linear-gradient(var(--ink) 0 30%,white 30% 70%,var(--ink) 70%)}
+.walk-key .facility-name:before{display:none}
 .walk-key .ticks:before,.cc-key-line.ticks{height:10px;border:0;background:repeating-linear-gradient(100deg,var(--ink) 0 2px,transparent 2px 5px)}
 .walk-key .zone:before{height:8px;background:color-mix(in srgb,var(--ink) 20%,transparent);border:1px solid var(--ink)}
 .lg-ov svg{vertical-align:middle;margin-right:4px}
@@ -5569,6 +5570,7 @@ function drawMap(){
   const compare=walkComparison(),keys=compare&&compareTrial?comparisonKeys():null,palette=compare&&walkPalette(keys);
   const list=(navLike?S.routes.filter(r=>r.id===onId):S.routes).slice().sort((a,b)=>(a.id===onId)-(b.id===onId));
   list.forEach(r=>{const on=r.id===onId;
+   if(keys)highlightFacilityReach(r,on,activeMetric());
    if(keys&&palette.bright)roadBands(r,on,keys);
    const casing=L.polyline(r.coords,{color:'#fff',weight:on?16:10,opacity:on||compare?1:.35,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
    const line=L.polyline(r.coords,{color:compare?(on?'#0878D1':'#98a3b8'):(ROUTE_COL[r.id]||'#0878D1'),weight:compare?(on?12:7):(on?10:5),opacity:on?1:(compare ? .85 : .32),lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
@@ -5580,7 +5582,6 @@ function drawMap(){
     if(!active.includes('lighting')&&!layerIsOn('조명'))new FacilityMarkers([...near],'lighting','조명').addTo(lampLayer);
     if(r.darkRun>=150&&r.darkAt)L.circleMarker(r.darkAt,{radius:9,color:'#151515',weight:2,fillColor:'#151515',fillOpacity:.35}).addTo(lampLayer)}
    if(on)r.gaps.forEach(x=>L.polyline(x.coords,{color:'#fff',weight:3,dashArray:'2 8',lineCap:'round'}).addTo(routeLayer))});
-  if(keys)proximityDots(list.slice().reverse(),keys);
   if(compare)placeWalkLabels();
  }
  if(!navLike)L.marker(S.start.ll,{icon:L.divIcon({className:'',html:'<div class="me"><i></i><b></b></div>',iconSize:[22,22],iconAnchor:[11,11]}),interactive:false,zIndexOffset:900}).addTo(pinLayer);
@@ -8445,8 +8446,8 @@ function createFacilityMarkers(){return L.Layer.extend({
  paint(){
   const m=this._map,bounds=m.getBounds().pad(.08),zoom=m.getZoom(),cells=new Set();
   this.group.clearLayers();
-  const candidate=compareTrial&&this.pane==='candidateSurroundings',detail=candidate&&['lighting','cctv','bell'].includes(this.key);
-  if(detail&&zoom<16)return;
+  const candidate=compareTrial&&this.pane==='candidateSurroundings';
+  if(candidate&&this.key==='lighting'&&zoom<16)return;
   const grid=candidate&&zoom<18?(zoom<16?48:zoom<17?36:25):17;
   for(const p of this.points){
    if(!bounds.contains([p[0],p[1]]))continue;
@@ -8727,44 +8728,15 @@ function stairTicks(r,on,keys){
  L.polyline(lines,{...opts,color:'#fff',weight:weight+2,dashArray:'4 3'}).addTo(routeLayer);
  L.polyline(lines,{...opts,className:'walk-stairs',color:OVL.stairs.color,weight,dashArray:'2 5',dashOffset:'-1'}).addTo(routeLayer)
 }
-// Sample by screen distance so a zoomed-out route does not become a solid stripe.
-// The two sides describe proximity along the walk, not the location of a facility.
-function proximityDots(routes,keys){
- const enabled=['cctv','bell'].filter(k=>keys.has(k));
- if(!enabled.length)return;
- const group=L.layerGroup(),focus=activeMetric();
- function paint(){
-  group.clearLayers();
-  const zoom=map.getZoom(),bounds=map.getBounds().pad(.1),used=new Set();
-  for(const r of routes)for(const key of enabled){
-   const ranges=key==='bell'?routeFx(r).bell.rg:r.metricRanges?.cctv.rg;
-   if(!ranges?.length)continue;
-   const on=r.id===S.sel,selected=focus===key,side=(key==='bell'?1:-1)*(on?7:5);
-   const spacing=selected?11:zoom<16?23:15;
-   for(const [start,end] of ranges){
-    let next=0;
-    for(let i=start+1;i<=end;i++){
-     const a=map.latLngToLayerPoint(r.dense[i-1]),b=map.latLngToLayerPoint(r.dense[i]);
-     const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
-     if(!len)continue;
-     for(;next<len;next+=spacing){
-      const t=next+Math.min(len-next,spacing)/2;
-      const p=L.point(a.x+(t*dx-side*dy)/len,a.y+(t*dy+side*dx)/len);
-      const ll=map.layerPointToLatLng(p);
-      if(!bounds.contains(ll))continue;
-      const cell=key+':'+Math.floor(p.x/9)+','+Math.floor(p.y/9);
-      if(used.has(cell))continue;
-      used.add(cell);
-      const opacity=focus&&!selected ? .35 : on||selected?1:.86;
-      L.circleMarker(ll,{className:'walk-dot '+key,radius:selected?4:on?3:2.5,color:'#fff',weight:1.5,opacity,
-        fillColor:markerColors[key],fillOpacity:opacity,interactive:false}).addTo(group)
-     }
-     next-=len
-    }
-   }
-  }
- }
- group.on('add',()=>{paint();map.on('moveend',paint)}).on('remove',()=>map.off('moveend',paint)).addTo(routeLayer)
+// Show distance along the route only while the card metric is active.
+function highlightFacilityReach(r,on,key){
+ if(key!=='cctv'&&key!=='bell')return;
+ const ranges=key==='bell'?routeFx(r).bell.rg:r.metricRanges?.cctv.rg;
+ if(!ranges?.length)return;
+ const lines=ranges.map(([a,b])=>r.dense.slice(a,b+1));
+ const opts={color:markerColors[key],interactive:false,lineCap:'butt',lineJoin:'round'};
+ L.polyline(lines,{...opts,weight:on?32:24,opacity:.27,className:'reach-halo'}).addTo(routeLayer);
+ L.polyline(lines,{...opts,weight:on?24:18,opacity:.95,className:'reach-band '+key}).addTo(routeLayer)
 }
 function walkPalette(active){
  const keys=compareTrial?[...(active||comparisonKeys())]:routeOverlayKeys();
@@ -8782,10 +8754,11 @@ function walkColorKey(){
  const code=Object.keys(palette);
  let html=entries.map(([color,label],i)=>item(color,label,ids[code[i]]||code[i])).join('');
  if(palette.bright)for(const key of ['major','side'])if(keys.has(key))html+=item(metricColor(key),metricNames[key],key,'band');
- for(const [key,style] of [['cctv','proximity'],['bell','proximity'],['stairs','ticks'],['acc','zone'],['crime','zone']]){
+ for(const [key,style] of [['stairs','ticks'],['acc','zone'],['crime','zone']]){
   if(keys.has(key))html+=item(metricColor(key),metricNames[key],key,style)
  }
- if(['turn','rest','toilet','shops'].includes(focus))html+=item(metricColor(focus),metricNames[focus],focus,'proximity');
+ if(focus==='cctv'||focus==='bell')html+=item(metricColor(focus),metricNames[focus]+' 이내',focus,'reach');
+ if(['turn','rest','toilet','shops'].includes(focus))html+=item(metricColor(focus),metricNames[focus],focus,'facility-name');
  return '<div class="walk-key multi" aria-label="경로 구간 표시">'+html+'</div>'
 }
 function paintWalkSegments(r,on,palette,keys){
@@ -8816,7 +8789,7 @@ function drawOne(r,k){const o=OVL[k],f=fxOf(r,k);
  if(!f)return;
  f.rg.forEach(([s,e])=>{if(e>s)L.polyline(r.dense.slice(s,e+1),{color:o.color,weight:o.weight||10,dashArray:o.dash||null,lineCap:'round',interactive:false}).addTo(routeLayer)});
  (f.pts||[]).forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1.5,fillColor:o.color,fillOpacity:1,interactive:false}).addTo(routeLayer))}
-function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+(compareTrial&&walkComparison()&&S.routes?.length?walkColorKey()+'<div class="lg-r">파란 테두리는 선택한 경로예요. 파란 점은 CCTV 30m 이내, 빨간 점은 비상벨 50m 이내 구간이에요. 좌우는 시설이 있는 방향과 무관해요. 확대하면 시설의 등록 위치를 볼 수 있어요.</div>':legendHTML());if(MD()!=='walk')return legend;const r=route(S.sel);
+function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+(compareTrial&&walkComparison()&&S.routes?.length?walkColorKey()+'<div class="lg-r">파란 테두리는 선택한 경로예요. 시설 아이콘은 등록 위치예요. 카드에서 CCTV나 비상벨 수치를 누르면 가까운 구간에 4초간 색 띠가 나타나요.</div>':legendHTML());if(MD()!=='walk')return legend;const r=route(S.sel);
  const chips=nearby=>Object.entries(OVL).filter(([k])=>!!nearbyLayers[k]===nearby).map(([k,o])=>`<button class="lg-ov${routeOverlayKeys().includes(k)?' on':''}" data-act="mapOverlay" data-v="${k}" aria-pressed="${routeOverlayKeys().includes(k)}">${symbolShape(k)?symbolBadge(k):`<i class="lg-dot" style="background:${o.color}"></i>`}${o.label}</button>`).join('');
  const sum=r?routeOverlayKeys().filter(k=>OVL[k]).map(k=>`<div class="lg-r">${symbolShape(k)?symbolBadge(k):`<i class="lg-l" style="background:${OVL[k].color}"></i>`}<span>${ovSummary(r,k)}</span></div>`).join(''):'';
  return '<h3>경로에서 150m 이내</h3><div class="lg-ovs">'+chips(true)+'</div><h3>선택한 경로</h3><div class="lg-ovs">'+chips(false)+'</div>'+(sum&&'<h3>지금 켜 둔 표시</h3>'+sum)+legend}
