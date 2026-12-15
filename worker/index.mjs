@@ -153,7 +153,7 @@ export default {
       const {success}=await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'local'});
       if (!success) return fail(429);
       const upstream=await fetch('https://api.openai.com/v1/chat/completions',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(11000),
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(11000),
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.OPENAI_API_KEY},
         body:JSON.stringify(completion(input))
       });

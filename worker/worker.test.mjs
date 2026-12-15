@@ -22,6 +22,7 @@ test('reject malformed or disallowed requests before using the key',async()=>{
 test('route, preference and feedback modes use a fixed upstream and schema',async t=>{
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.equal(url,'https://api.openai.com/v1/chat/completions');
+    assert.equal(options.redirect,'manual');
     assert.equal(options.headers.Authorization,'Bearer fake');
     const payload=JSON.parse(options.body);
     assert.equal(payload.model,'gpt-6.1-terra');
