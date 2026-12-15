@@ -983,6 +983,8 @@ body:has(.rview) .ours-ctl2{display:none!important}
  color:var(--gd);text-align:start;font-size:var(--ui-meta);font-weight:700;
 }
 .taste-sentence .taste-entry{padding-bottom:6px}
+.preference-page .taste-sentence.taste-first{padding:0;margin:0 0 5px}
+.taste-first .cin{background:transparent}
 .inline-entry{position:relative;display:flex;align-items:center;flex:1;min-width:0}
 :is(.spage,.taste-sentence) .inline-entry>input{
  width:100%;height:44px;padding:0 48px 0 18px;border:1px solid var(--my-line,#e1e5ea);
@@ -6630,7 +6632,7 @@ function refreshTaste(target,scroll=$('.tbody')?.scrollTop||0){
  if(selector)$(selector)?.focus({preventScroll:true})
 }
 function tasteHTML(){
- const d=tasteDraft(),view=d.view||'axis',open=Boolean(d.sentenceOpen);
+ const d=tasteDraft(),view=d.view||'axis',first=S.tfrom==='who',open=Boolean(d.sentenceOpen);
  return `<section class="onb taste preference-page" aria-labelledby="taste-title">
   <header class="my-head">
    <button class="my-back" type="button" data-act="back" aria-label="뒤로">${ic('back',20)}</button>
@@ -6638,10 +6640,11 @@ function tasteHTML(){
    <button class="taste-close" type="button" data-act="tasteSkip">${S.tfrom==='my'||S.tfrom==='home'?'닫기':'건너뛰기'}</button>
   </header>
   <div class="tbody">
-   <p class="taste-intro">평소 자주 원하는 조건부터 골라 보세요.</p>
+   <p class="taste-intro">${first?'문장으로 적거나 원하는 조건만 골라 보세요.':'평소 자주 원하는 조건부터 골라 보세요.'}</p>
+   ${first?`<div class="taste-sentence taste-first">${tasteTextHTML(d,true)}</div>`:''}
    <div class="taste-modes" role="group" aria-label="선택 방식">${[['axis','조건별 선택'],['tags','취향 태그']].map(([id,label])=>`<button class="tc ${view===id?'on':''}" data-act="tasteView" data-id="${id}" aria-pressed="${view===id}">${label}</button>`).join('')}</div>
-   <div class="taste-sentence tab-list"><button type="button" data-act="tasteSentence" aria-controls="taste-sentence-input" aria-expanded="${open}">문장으로 입력</button>
-    <div id="taste-sentence-input"${open?'':' hidden'}>${open?tasteTextHTML(d,true):''}</div></div>
+   ${first?'':`<div class="taste-sentence tab-list"><button type="button" data-act="tasteSentence" aria-controls="taste-sentence-input" aria-expanded="${open}">문장으로 입력</button>
+    <div id="taste-sentence-input"${open?'':' hidden'}>${open?tasteTextHTML(d,true):''}</div></div>`}
    ${view==='tags'?tasteTags(d)+'<p class="mini taste-tag-note">점선 태그는 취향으로 저장돼요. 경로에는 데이터가 생기면 반영돼요.</p>':tasteDirections(d,true)}
   </div>
   <div class="tfoot"><button class="btn b1" id="tdone" data-act="tasteDone" ${d.busy?'disabled':''}>${tasteSaveLabel(d)}</button></div></section>`
@@ -9286,7 +9289,8 @@ document.addEventListener('input',e=>{const id=e.target.id;if(!S.prof)return;
  else if(id==='pf-home'||id==='pf-work'){const k=id==='pf-home'?'home':'work',q=e.target.value;S.prof[k]=null;clearTimeout(_pfT);const sg=$('#pf-sg-'+k);if(!q.trim()){if(sg)sg.innerHTML='';return}
   _pfT=setTimeout(async()=>{if(sg)sg.innerHTML='<div class="pf-op mini">검색 중…</div>';try{const d=await searchRemotePlaces(q,5);if(S.screen!=='who'||!e.target.isConnected||e.target.value!==q)return;(S._pfSug=S._pfSug||{})[k]=d;
    if(sg)sg.innerHTML=d.length?d.map((o,i)=>`<button class="pf-op" data-act="pfPick" data-k="${k}" data-i="${i}">${esc(o.name)}<small>${esc(o.sub)}</small></button>`).join(''):'<div class="pf-op mini">결과가 없어요. 다른 이름으로 검색해 보세요</div>'}catch(_){if(sg)sg.innerHTML='<div class="pf-op mini">검색에 실패했어요. 인터넷 연결을 확인해 주세요</div>'}},350)}});
-async function pfSave(){const p=S.prof,returnPage=S.profileReturn;if(!p||!p.name.trim())return;p.name=p.name.trim();toast('저장하는 중…');
+async function pfSave(){const p=S.prof,returnPage=S.profileReturn;if(!p||!p.name.trim())return;p.name=p.name.trim();
+ const save=$('#pf-save');if(save){save.textContent='저장하는 중…';save.setAttribute('aria-busy','true')}
  for(const k of ['home','work']){const v=(($('#pf-'+k)||{}).value||'').trim();if(!p[k]&&v){const g=await geocode(v);if(g)p[k]={name:v,sub:g.sub,ll:g.ll}}}
  try{await new Promise(res=>{if(!navigator.geolocation)return res();navigator.geolocation.getCurrentPosition(pos=>{const ll=[pos.coords.latitude,pos.coords.longitude];if(ll[0]>36.18&&ll[0]<36.5&&ll[1]>127.24&&ll[1]<127.55){p.startLL=ll;p.startSub='내 위치'}res()},()=>res(),{timeout:4000})})}catch(_){}
  if(S.screen!=='who'||S.prof!==p)return;
