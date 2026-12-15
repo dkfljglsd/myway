@@ -6327,10 +6327,22 @@ function missingRequests(text,u){
 function missingHTML(items){
  return items?.length?'<div class="ux-info warn" role="status"><strong>반영하지 못한 조건</strong>'+esc(items.join(' · '))+'<br>현재 경로 계산에서 지원하지 않아요.</div>':''
 }
+function editSummary(r){
+ const old=S.previousWalk;if(!old||!r)return '';
+ const same=old.coords.length===r.coords.length&&old.coords.every((p,i)=>p[0]===r.coords[i][0]&&p[1]===r.coords[i][1]);
+ const diff=r.time-old.time;
+ return (same?'이전과 같은 경로':'이전과 다른 경로')+' · '+(diff?(diff>0?'+':'')+diff+'분':'소요 시간 동일')
+}
 function routeNotes(r){
  let html=missingHTML(S.unsupported);
  if(r&&hardStairs()&&r.stairM>0)html+='<div class="ux-info warn">선택한 길에 등록된 계단이 있어요. 다른 후보를 확인하거나 조건을 수정해 주세요.</div>';
  if(!r)return html;
+ const old=S.previousWalk;
+ if(old){
+  const metrics=routeComparison(r,old).filter(m=>m.change!=='동일'&&m.change!=='비교 불가');
+  const rows=metrics.map(m=>esc(m.label+' '+m.before+' → '+m.value+' ('+m.change+')'));
+  html+='<div class="ux-info"><strong>조건 수정 전 선택 경로와 비교</strong>'+esc(editSummary(r))+'<br>'+old.time+'분 → '+r.time+'분'+(rows.length?'<br>'+rows.join('<br>'):'')+'</div>'
+ }
  const estimates=routeComparison(r,r).filter(m=>['bright','quiet','crowd'].includes(m.axis)).map(m=>m.label);
  if(estimates.length)html+='<div class="ux-info"><strong>추정한 조건</strong>'+esc(estimates.join(' · '))+'<br>조명 위치, 도로 또는 주변 업소 자료를 이용한 추정치예요.</div>';
  return html
@@ -6338,7 +6350,7 @@ function routeNotes(r){
 function routeNotice(){
  const r=route(S.sel),miss=S.unsupported||[];
  const blocked=r&&hardStairs()&&r.stairM>0;
- const title=[blocked?'필수 조건 미충족 · 계단 '+r.stairM+'m':'',miss.length?'미반영 · '+miss[0].slice(0,18)+(miss.length>1?' 외 '+(miss.length-1)+'개':''):''].filter(Boolean);
+ const title=[blocked?'필수 조건 미충족 · 계단 '+r.stairM+'m':'',miss.length?'미반영 · '+miss[0].slice(0,18)+(miss.length>1?' 외 '+(miss.length-1)+'개':''):'',editSummary(r)].filter(Boolean);
  return title.length?'<details class="ux-notice"><summary>'+esc(title.join(' / '))+'</summary>'+routeNotes(r)+'</details>':''
 }
 function openTripEditor(){
@@ -6554,6 +6566,7 @@ function previewHTML(){const r=route(S.sel),eta=new Date(Date.now()+r.time*60000
  <div class="steps">${stepsHTML(r)}</div><p class="mini" style="margin-top:10px">※ 밝기·소음 일부는 추정이에요.</p></div></div>`}
 async function runFind(){try{await findRoutes();S.noted=false}catch(e){S.loading=false;S.err=true}render();drawMap();fitView()}
 function startRoute(p,keepPrefs=false){if(!p)return;if(hav(p.ll,S.start.ll)<80){toast('지금 위치와 너무 가까워요');return}
+ S.previousWalk=S.nextPreviousWalk||null;S.nextPreviousWalk=null;
 S.unsupported=S.nextMissing||[];S.nextMissing=null;
 S.overlayOverride=null;S.dest={name:p.name,sub:p.sub||'',ll:p.ll,toiletDestination:p.toiletDestination};S.destText=p.name;S.destPicked=p.name;addRecent(S.dest);S.routes=null;S.sel=null;S.err=null;S.previewOpen=false;
  if(!keepPrefs&&!S._keepVia&&S.screen!=='chat'){usePrefs(prefConds())}
@@ -7289,6 +7302,7 @@ document.addEventListener('click',async e=>{
    const urgent=d.urgent&&next.conds.toilet&&!S.dest.toiletDestination;
    S.unsupported=d.missing||[];
 S.editOpen=false;if(!changes.length&&!urgent){render();break}
+   S.nextPreviousWalk=MD()==='walk'?route(S.sel):null;
 S.nextMissing=S.unsupported;
 usePrefs(next);markNewConds(base);
    if(urgent){if(ME)S.start={name:'현재 위치',sub:meSub||'내 위치',ll:ME.ll};insertUrgentToilet(S.dest)}
