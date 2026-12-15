@@ -46,10 +46,12 @@ test('upstream errors stay private',async t=>{
   assert.equal(res.status,502);assert.equal(await res.text(),'');
 });
 
-test('configured GitHub Pages origin accepts preflight and POST only from that origin',async t=>{
+for(const [stage,expected] of [['vars',env.APP_ORIGIN],['env.dev.vars','http://localhost:8787']])
+test(stage+' accepts preflight and POST only from its own origin',async t=>{
   const config=readFileSync(new URL('./wrangler.toml',import.meta.url),'utf8');
-  const origin=config.match(/^APP_ORIGIN\s*=\s*"([^"]+)"/m)[1];
-  assert.equal(origin,env.APP_ORIGIN);
+  const origin=config.split('['+stage+']')[1].split('[')[0].match(/^APP_ORIGIN\s*=\s*"([^"]+)"/m)[1];
+  assert.equal(origin,expected);
+  const bindings={...env,APP_ORIGIN:origin};
   const upstream=t.mock.method(globalThis,'fetch',async(_,options)=>{
     const schema=JSON.parse(options.body).response_format.json_schema.schema;
     const changes=Object.fromEntries(schema.properties.changes.required.map(k=>[k,null]));
@@ -60,7 +62,9 @@ test('configured GitHub Pages origin accepts preflight and POST only from that o
     'https://dkfljglsd.github.io/myway/',
     'https://dkfljglsd.github.io/myway/?v=c4463ed',
     'https://dkfljglsd.github.io/another-project/',
+    'http://localhost:8787/',
     'http://localhost:8000/',
+    'http://127.0.0.1:8787/',
     'file:///myway/index.html',
     'https://other.github.io/myway/',
     'http://dkfljglsd.github.io/myway/',
@@ -72,8 +76,8 @@ test('configured GitHub Pages origin accepts preflight and POST only from that o
     const headers=from?{Origin:from}:{};
     const preflight=await send(null,{method:'OPTIONS',body:undefined,headers:{
       ...headers,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'
-    }});
-    const post=await send({text:'밝은 길'},{headers:{...headers,'Content-Type':'application/json'}});
+    }},bindings);
+    const post=await send({text:'밝은 길'},{headers:{...headers,'Content-Type':'application/json'}},bindings);
     assert.equal(preflight.status,allowed?204:403,page);
     assert.equal(post.status,allowed?200:403,page);
     for(const response of [preflight,post])
@@ -83,5 +87,5 @@ test('configured GitHub Pages origin accepts preflight and POST only from that o
       assert.match(preflight.headers.get('Access-Control-Allow-Headers'),/content-type/i);
     }
   }
-  assert.equal(upstream.mock.callCount(),3);
+  assert.equal(upstream.mock.callCount(),stage==='vars'?3:1);
 });

@@ -11,6 +11,21 @@ node --test worker.test.mjs
 npx wrangler@4 deploy --dry-run --outdir .wrangler/check
 ```
 
+## 개발용 앱 실행
+
+저장소 루트에서 PowerShell로 실행한다.
+
+```powershell
+Set-Location worker
+npx wrangler@4 dev --env dev --local --ip 127.0.0.1 --port 8787
+```
+
+브라우저에서 http://localhost:8787 을 연다. 주소의 호스트는 localhost를 사용한다. 127.0.0.1과 포트 8000은 허용하지 않는다. Wrangler가 index.html만 .wrangler/site에 복사하고 같은 주소의 /conditions에서 개발용 Worker를 실행한다. 기존 Python 서버는 필요 없다. 종료는 Ctrl+C로 한다.
+
+실제 GPT 호출을 테스트하려면 worker/.dev.vars.dev 파일에 OPENAI_API_KEY를 한 줄로 설정하고 다시 시작한다. 이 파일은 Git에서 제외된다. 개발용 키로 OpenAI를 호출하면 실제 비용이 발생한다. 키가 없으면 Worker가 503을 반환하고 앱이 기본 규칙을 사용한다. Ollama가 실행 중이면 먼저 사용하므로 GPT를 확인할 때는 브라우저 네트워크 탭에서 /conditions 요청 여부를 확인한다.
+
+운영 Worker와 개발 Worker는 각자 지정한 Origin만 허용한다. 개발 환경은 로컬 실행 전용이며 공개 배포에는 --env dev를 사용하지 않는다.
+
 ## 공개 배포 시 설정
 
 1. Cloudflare 계정에서 myway-conditions Worker를 배포한다. wrangler.toml의 APP_ORIGIN은 현재 GitHub Pages 출처인 https://dkfljglsd.github.io 이다. 경로와 마지막 슬래시는 넣지 않는다.

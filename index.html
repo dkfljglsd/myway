@@ -8565,10 +8565,12 @@ CL.bell='비상벨 가까운 길';NOUN.bell='비상벨 근처';
 // The browser only sends route input to the configured Worker.
 const conditionsUrl=(()=>{
  const value=document.querySelector('meta[name="myway-conditions-url"]')?.content.trim();
- if(!value||framePreview)return '';
+ if(framePreview)return '';
+ if(location.origin==='http://localhost:8787')return '/conditions';
+ if(location.origin!=='https://dkfljglsd.github.io'||!value)return '';
  try{
   const url=new URL(value);
-  if(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))return url.href
+  if(url.protocol==='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))return url.href
  }catch{}
  return ''
 })();
