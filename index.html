@@ -5443,7 +5443,7 @@ function crimeOverlap(r){
  return Math.round(meters)
 }
 function scoreRoutes(rs){
- const poiOK=S.poiState==='ok'&&rs.every(r=>r.poiN!=null);
+ const poiOK=rs.state==='ok'&&rs.every(r=>r.poiN!=null);
  const g={turns:rel(rs.map(r=>r.turns),false,1),quiet:rel(rs.map(r=>r.main),false,4),main:rel(rs.map(r=>r.main),true,4),fast:rel(rs.map(r=>r.dur),false,60),bright:rel(rs.map(r=>r.main),true,4)};
  if(rs.every(r=>r.lampN!=null))g.bright=rel(rs.map(r=>r.litShare),true,6);
  g.crowd=poiOK?rel(rs.map(r=>r.poiN/(r.dlen/1000)),false,3):rel(rs.map(r=>r.main),false,4);
@@ -5493,12 +5493,12 @@ async function loadRoadData(rs){
    segs.push([...a,...b,flags&32?'M':flags&1024?'P':'R']);
   }
   const pois=R.drink.filter(p=>p[0]>=box[0]&&p[0]<=box[2]&&p[1]>=box[1]&&p[1]<=box[3]);
-  const info=classify(rs,null,{segs,pois});
-  S.poiState=segs.length?'ok':'fail';S.roadInfo=info;S.roadSrc='내장';return
+  classify(rs,null,{segs,pois});
+  rs.state=segs.length?'ok':'fail';return
  }
  const bb=[Math.min(...la)-.002,Math.min(...lo)-.002,Math.max(...la)+.002,Math.max(...lo)+.002].map(x=>x.toFixed(5)).join(',');
  const q=`[out:json][timeout:25];(way["highway"~"^(primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|living_street|unclassified|service)$"](${bb}););out geom;`;
- const d=await overpass(q);const info=classify(rs,d.elements);S.poiState=info.segs>20?'ok':'fail';S.roadInfo=info;S.roadSrc='실시간'}
+ const d=await overpass(q);const info=classify(rs,d.elements);rs.state=info.segs>20?'ok':'fail'}
 
 /* ===================== 지도 (Leaflet) ===================== */
 const pinHTML=(l,saved=false)=>`<div class="dpin"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 1C8.7 1 2 7.6 2 15.8 2 27 17 43 17 43s15-16 15-27.2C32 7.6 25.3 1 17 1z" fill="${saved?'var(--y)':'var(--r)'}" stroke="#fff" stroke-width="2.5"/>${saved?`<path d="${IC.star}" fill="var(--t)" transform="translate(8 7) scale(.75)"/>`:'<circle cx="17" cy="16" r="6" fill="#fff"/>'}</svg><span>${esc(l)}</span></div>`;
@@ -5913,7 +5913,7 @@ async function geoFrom(t){
 
 /* ---------- 대화 ---------- */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function loadAll(rs){S.poiState='none';try{await loadRoadData(rs)}catch(e){S.poiState='fail'}try{attachDongs(rs)}catch(e){}try{attachLamps(rs)}catch(e){}try{attachOurs(rs)}catch(e){}scoreRoutes(rs)}
+async function loadAll(rs){rs.state='none';try{await loadRoadData(rs)}catch(e){rs.state='fail'}try{attachDongs(rs)}catch(e){}try{attachLamps(rs)}catch(e){}try{attachOurs(rs)}catch(e){}scoreRoutes(rs)}
 function pushMe(t){S.chat.push({w:'me',t})}
 function pushAi(t,o={}){if(o.cards)S.chat.forEach(m=>{m.cards=false});const m={w:'ai',t,...o};S.chat.push(m);return m}
 function popTyping(){S.chat=S.chat.filter(m=>!m.typing)}
@@ -5941,12 +5941,27 @@ function renderChat(scroll=true){
  }
  if(scroll)log.scrollTop=log.scrollHeight}
 async function findRoutes(){
+ const modes=S.byMode={};
+ S._lm={};S.mode='walk';S.preloadModes=false;S.queuedMode=null;S.errMsg=null;
  S.walkExpanded=false;
  S.guideHistory=LS.get(K('trips'),[]);
- S.loading=true;S.loadMsg='실제 도보 경로를 찾는 중…';S.err=null;S.routes=null;S.poiState='none';renderChat();drawMap();
- const rs=await fetchRoutes(S.start.ll,S.dest.ll);
- if(!rs.analyzed){S.loadMsg='도로 등급을 분석하는 중…';renderChat();await loadAll(rs);rs.analyzed=true;rs.state=S.poiState}else S.poiState=rs.state;
- S.routes=rs;S.loading=false;S.userSel=false;S.sel=rank()[0].id}
+ S.loading=true;S.loadMsg='실제 도보 경로를 찾는 중…';S.err=null;S.routes=null;S.poiState='none';tabsRefresh();renderChat();drawMap();
+ try{
+  const rs=await fetchRoutes(S.start.ll,S.dest.ll);
+  if(modes!==S.byMode)return false;
+  if(!rs.analyzed){
+   S.loadMsg='도로 등급을 분석하는 중…';renderChat();
+   await loadAll(rs);rs.analyzed=true;
+   if(modes!==S.byMode)return false;
+  }
+  modes.walk=rs;useRoutes('walk');
+  S.preloadModes=true;
+  return true;
+ }catch(e){
+  if(modes!==S.byMode)return false;
+  throw e;
+ }finally{if(modes===S.byMode)S.loading=false}
+}
 function ignoredAfter(ignored,u){
  const result=new Set(ignored||[]);
  for(const [base,reverse] of DIRECTIONS){
@@ -6090,7 +6105,7 @@ async function userSay(text){
   const needRoutes=!S.routes;
   if(['why','compare','detail','start','lights','askLight','select'].includes(u.intent)&&!S.routes){pushAi('먼저 길을 찾아볼게요.');}
   if(needRoutes||u.intent==='refine'){
-   if(needRoutes){await findRoutes()}else{S.sel=rank()[0].id}
+   if(needRoutes){if(!await findRoutes())return}else{S.sel=rank()[0].id}
    const intro=needRoutes?`${S.dest.name}까지 길 ${S.routes.length}개를 찾았어요.${said.length?` ${said.join(', ')} 볼게요.`:' 조건이 없어서 최단 기준이에요.'}`:`알겠어요. ${said.join(', ')} 볼게요.`;
    let msg=(u.mode&&u.mode!=='walk')?intro:summary(intro);if(needRoutes&&!S.noted){S.noted=true;msg+='\n※ 밝기·소음 일부는 추정이에요. “자세히 알려줘”라고 하면 근거를 말씀드려요.'}if(needRoutes&&envNote())msg+='\n'+envNote();pushAi(msg,{cards:!(u.mode&&u.mode!=='walk')});
    if(!['route','refine'].includes(u.intent)&&needRoutes){/* 질문 의도도 이어서 처리 */}
@@ -6660,7 +6675,7 @@ function previewHTML(){const r=route(S.sel),eta=new Date(Date.now()+r.time*60000
  return `<div class="scrim" data-act="previewClose"><div class="msheet tall"><div class="grab"><i></i></div><div class="pvh"><span class="pvt">${fmtMin(r.time)}</span><span class="pvk">${r.km}km</span><small>| ${ap} ${hh}:${String(eta.getMinutes()).padStart(2,'0')} 도착</small></div>
  <div class="aibox" style="margin:10px 0 6px"><div class="ai-h">${ic('spark',14,'#0878D1')} AI 설명</div><div><span class="gd">좋은 점</span> ${esc(short1(r))}${short2(r)?`<br><span class="cs">아쉬운 점</span> ${esc(short2(r))}`:''}</div><button class="lk" data-act="routeWhy" style="margin-top:6px">왜 이 길인가요?</button></div>
  <div class="steps">${stepsHTML(r)}</div><p class="mini" style="margin-top:10px">※ 밝기·소음 일부는 추정이에요.</p></div></div>`}
-async function runFind(){try{await findRoutes();S.noted=false}catch(e){S.loading=false;S.err=true}render();drawMap();fitView()}
+async function runFind(){try{if(!await findRoutes())return;S.noted=false}catch(e){S.err=true}render();fitView()}
 function startRoute(p,keepPrefs=false){if(!p)return;if(hav(p.ll,S.start.ll)<80){toast('지금 위치와 너무 가까워요');return}
  S.previousWalk=S.nextPreviousWalk||null;S.nextPreviousWalk=null;
 S.unsupported=S.nextMissing||[];S.nextMissing=null;
@@ -7092,7 +7107,7 @@ function render({focusSearch=true,revealRoute=false}={}){
  bindLocationPosition(ui);
  const cards=ui.querySelector('#rsheet .rcards');
  syncRouteCards(cards,cardState,revealRoute,motion);
- if(sc==='chat')layoutRouteSheet(ui.querySelector('#rsheet'));
+ if(sc==='chat'){layoutRouteSheet(ui.querySelector('#rsheet'));scheduleOtherModes()}
  if(sc==='home'){
   ui.querySelector('.rh-map').prepend(mapElement);
   const home=ui.querySelector('.rh-scroll'),background=home.querySelector('.rh-places-bg');
@@ -7167,7 +7182,7 @@ function go(sc,opts={}){
  if(sc!=='search'){searchVersion++;S.pendingTrip=null;S.searchHint='';S.sbusy=false}
  if(sc==='home'){S.ignored=[];S.guideHistory=LS.get(K('trips'),[]);S.returnToRoute=false;if(S.tripOrigin){S.start=S.tripOrigin;S.tripOrigin=null}}
  if(sc==='taste'||S.screen==='taste')S.tasteDraft=null;
- stopNav();try{LS.set(K('learn'),S.learn)}catch(e){}S.screen=sc;if(['home','chat','arrive'].includes(sc))S.snap=(sc==='chat'?0:1);if(sc==='home'){S.routes=null;S.dest=null;S.destText='';S.destPicked=null;S.sel=null;S.byMode={};S._lm={};S.mode='walk';S.previewOpen=false;S.chat=[]}if(sc==='place')S.chat=[];
+ stopNav();try{LS.set(K('learn'),S.learn)}catch(e){}S.screen=sc;if(['home','chat','arrive'].includes(sc))S.snap=(sc==='chat'?0:1);if(sc==='home'){S.routes=null;S.dest=null;S.destText='';S.destPicked=null;S.sel=null;S.loading=false;S.byMode={};S._lm={};S.mode='walk';S.previewOpen=false;S.chat=[]}if(sc==='place')S.chat=[];
  if(sc==='arrive'&&!S._arrMsg){S._arrMsg=true;S.chat=[];pushAi('도착했어요! 이 길은 어땠어요?\n예) “소음이 좀 신경 쓰였어”')}
  if(sc!=='arrive')S._arrMsg=false;
  render({focusSearch:opts.focusSearch!==false});
@@ -7175,7 +7190,7 @@ function go(sc,opts={}){
  if(sc==='nav'){S.prog=S.prog>=1?0:S.prog;startNav();toast('길안내를 시작합니다.')}
 }
 async function ensureRoutes(){if(S.routes)return true;if(!S.dest)S.dest=PERSONA[S.persona].say.includes('집')?{name:'집 (봉명동)',ll:PLACES[1].ll}:{name:'유성온천역',ll:PLACES[0].ll};
- try{if(!Object.keys(S.conds).length)S.conds=S.persona==='sujin'?{quiet:3}:{turns:3};await findRoutes();return true}catch(e){toast('경로를 가져오지 못했어요');S.loading=false;return false}}
+ try{if(!Object.keys(S.conds).length)S.conds=S.persona==='sujin'?{quiet:3}:{turns:3};return await findRoutes()}catch(e){toast('경로를 가져오지 못했어요');S.loading=false;return false}}
 
 /* ===================== 이벤트 ===================== */
 let sdeb=0;
@@ -7484,7 +7499,7 @@ document.addEventListener('click',async e=>{
     S.interp=it;S.step='confirm';render();fitView()})();break}
   case 'editReq':S.step='input';render();break;
   case 'findGo':{S.conds=JSON.parse(JSON.stringify(S.interp.conds));S.limit=S.interp.limit!=null?S.interp.limit:5;S.limitSet=S.interp.limit!=null;S.err=null;S.routes=null;go('chat');
-   (async()=>{try{await findRoutes();S.noted=false}catch(e){S.loading=false;S.err=true}render();drawMap();fitView()})();break}
+   runFind();break}
   case 'editCond':openTripEditor();render();break;
   case 'editClose':if(el.classList.contains('scrim')&&e.target!==el)break;S.editOpen=false;render();break;
   case 'applyEdit':{const d=S.editDraft;if(d.busy)break;
@@ -8203,17 +8218,36 @@ async function transitRoutes(a,b){
  if(!out.length)throw new Error('no-route');
  out.sort((x,y)=>x.dur-y.dur);const mt=out[0].dur;out.forEach((r,i)=>{r.id='ABC'[i];r.extra=Math.round((r.dur-mt)/60)});return out}
 async function loadMode(m){S.byMode=S.byMode||{};S._lm=S._lm||{};if(S.byMode[m]&&S.byMode[m].length)return S.byMode[m];if(S._lm[m])return S._lm[m];
- const a=S.start.ll,b=S.dest.ll,tok=S.dest.name+a.join();
- S._lm[m]=(async()=>{let rs=[];try{rs=m==='bus'?await transitRoutes(a,b):await fetchRoutesM(m,a,b)}catch(e){S.errMsg=S.errMsg||{};S.errMsg[m]=m==='bus'?(String(e.message)==='no-data'?'이 지역의 대중교통 노선 정보가 없어요.':'이 구간을 환승 없이 갈 수 있는 버스·지하철 노선을 찾지 못했어요. (환승 경로는 아직 지원하지 않아요)'):'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.'}
-  if(S.dest&&S.dest.name+S.start.ll.join()===tok){S.byMode[m]=rs;tabsRefresh()}return rs})();return S._lm[m]}
-function useRoutes(m){S.routes=S.byMode[m];S.sel=rank()[0].id;S.userSel=false}
-async function setMode(m){if(!S.dest||!MODEN[m])return;S.mode=m;S.previewOpen=false;S.err=null;
+ const a=S.start.ll,b=S.dest.ll,modes=S.byMode;
+ S._lm[m]=(async()=>{let rs=[];try{rs=m==='bus'?await transitRoutes(a,b):await fetchRoutesM(m,a,b)}catch(e){if(S.byMode!==modes)return [];S.errMsg=S.errMsg||{};S.errMsg[m]=m==='bus'?(String(e.message)==='no-data'?'이 지역의 대중교통 노선 정보가 없어요.':'이 구간을 환승 없이 갈 수 있는 버스·지하철 노선을 찾지 못했어요. (환승 경로는 아직 지원하지 않아요)'):'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.'}
+  if(S.dest&&S.byMode===modes){S.byMode[m]=rs;tabsRefresh()}return rs})();return S._lm[m]}
+function useRoutes(m){S.routes=S.byMode[m];S.poiState=S.routes.state||'none';S.sel=rank()[0].id;S.userSel=false}
+async function setMode(m){
+ if(!S.dest||!MODEN[m])return;
+ if(S.loading){S.queuedMode=m;return}
+ const modes=S.byMode;
+ S.queuedMode=null;S.mode=m;S.previewOpen=false;S.err=null;
  if(S.byMode&&S.byMode[m]&&S.byMode[m].length){useRoutes(m)}
- else{S.routes=null;S.sel=null;S.loadMsg=m==='bus'?'대중교통 노선을 찾는 중…':'경로를 찾는 중…';render();fitView();await loadMode(m);if(S.mode!==m)return;
+ else{S.routes=null;S.sel=null;S.loadMsg=m==='bus'?'대중교통 노선을 찾는 중…':'경로를 찾는 중…';render();fitView();await loadMode(m);if(S.mode!==m||modes!==S.byMode)return;
   if(S.byMode[m]&&S.byMode[m].length)useRoutes(m);else S.err=true}
- render();drawMap();fitView()}
-const __findRoutes=findRoutes;
-findRoutes=async function(){S.mode='walk';S.byMode={};S._lm={};S.errMsg=null;await __findRoutes();S.byMode.walk=S.routes;(async()=>{for(const m of ['car','bike','bus']){try{await loadMode(m)}catch(e){}await new Promise(r=>setTimeout(r,400))}})()};
+ render();fitView()}
+// Start the queue only after the walking results have had a frame to paint.
+function scheduleOtherModes(){
+ if(!S.preloadModes||!S.byMode?.walk||S.screen!=='chat'||!S.routes)return;
+ S.preloadModes=false;
+ const modes=S.byMode;
+ const current=()=>S.byMode===modes&&S.screen==='chat'&&S.dest;
+ requestAnimationFrame(()=>requestAnimationFrame(async()=>{
+  if(!current())return;
+  if(S.queuedMode&&S.queuedMode!=='walk')setMode(S.queuedMode);
+  for(const m of ['car','bike','bus']){
+   if(!current())return;
+   if(modes[m]||S._lm[m])continue;
+   await loadMode(m);
+   if(m!=='bus')await new Promise(resolve=>setTimeout(resolve,400));
+  }
+ }));
+}
 // Store comparable route characteristics, independent of trip length and candidate IDs.
 function guidanceTraits(r,mode){
  const traits={};
@@ -9334,7 +9368,7 @@ function navUpdate(){const r=route(S.chosen);if(!r||!ME||!navLive)return;const l
  navPaint(r,navInfo(r,S.prog*r.len),ll)}
 async function navReroute(){if(S._rr||!S.dest||!ME)return;S._rr=true;toast('경로를 벗어나서 다시 찾는 중…');
  try{const ll=ME.ll,rs=await fetchRoutes(ll,S.dest.ll);if(!rs.analyzed){await loadAll(rs);rs.analyzed=true}
-  S.start={name:'현재 위치',sub:meSub||'내 위치',ll};S.routes=rs;S.sel=rank()[0].id;S.chosen=S.sel;S.prog=0;navIdx=0;navOff=0;navSeen=false;
+  S.start={name:'현재 위치',sub:meSub||'내 위치',ll};S.routes=rs;S.poiState=rs.state;S.sel=rank()[0].id;S.chosen=S.sel;S.prog=0;navIdx=0;navOff=0;navSeen=false;
   if(S.screen==='nav'){render();startNav()}}catch(e){toast('새 경로를 찾지 못했어요')}finally{S._rr=false}}
 
 /* --- 경유지 (최대 2곳) --- */
