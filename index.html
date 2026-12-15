@@ -867,6 +867,7 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rfloat:has(.cc-missing){gap:4px;padding-inline:12px!important}
 .rfloat .cc.cc.cc-missing{display:inline-flex;align-items:center;gap:4px;min-height:28px;pointer-events:auto!important;cursor:pointer;background:#f9fafb!important;color:#505d6a!important;border:1px dashed #84909c!important}
 .cc-missing i{display:grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font:700 11px Georgia}
+.cc-reason{margin:2px 12px 5px;padding:7px 10px;background:white;border-radius:9px;font-size:13px;color:#405064;overflow-wrap:anywhere;line-height:1.4}
 .cc-missing span{max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
 .rcards .rcd.rcd.rcd-wait::before,.rcards .rcd.rcd.rcd-wait::after{content:none!important}
@@ -6370,7 +6371,7 @@ function missingLabels(items){
  return [...new Set((items||[]).map(s=>/^(?:나무\s*)?그늘(?:이|은)?\s*(?:많(?:고|은|은\s*길|게)|있는(?:\s*길)?)?$/.test(s.trim())?'그늘 많은 길':s.trim()))]
 }
 function missingChip(label,i){
- return `<button type="button" class="cc cc-missing" data-act="missingInfo" data-v="${i}" aria-label="${esc(label)} 미반영 이유"><i aria-hidden="true">i</i><span>${esc(label)}</span> 미반영</button>`
+ return `<button type="button" class="cc cc-missing" data-act="missingInfo" data-v="${i}" aria-expanded="false" aria-controls="cc-reason" aria-label="${esc(label)} 미반영 이유"><i aria-hidden="true">i</i><span>${esc(label)}</span> 미반영</button>`
 }
 function missingHTML(items){
  items=missingLabels(items);
@@ -6598,7 +6599,8 @@ const NEW_COND_MS=2000;
 function markNewConds(base){const had=base?.conds||{},keys=Object.keys(S.conds).filter(k=>had[k]!==S.conds[k]),lim=S.limitSet&&base?.limit==null;S.newConds=keys.length||lim?{keys,lim,t:0}:null}
 function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.includes(key)))return '';
  if(!S.routes||S.loading)return ' data-new="hold"';
- if(!n.t){n.t=Date.now();const names=[...n.keys.map(k=>CL[k]),...(n.lim?['시간 제한']:[])].filter(Boolean);setTimeout(()=>{toast('✓ '+names.map(x=>'‘'+x+'’').join(', ')+' 조건을 반영했어요');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('show'),3800)},0)}const gone=Date.now()-n.t;
+ if(!n.t)n.t=Date.now();
+ const gone=Date.now()-n.t;
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
  return ` data-new="fade" style="--nd:-${gone}ms"`}
 function condRow(){const k=Object.keys(S.conds).sort((a,b)=>S.conds[b]-S.conds[a]);const a=k.map(conditionChip);
@@ -7249,7 +7251,6 @@ old.urgent=!!old.update.add.toilet&&(old.urgent||impliedToilet(text));
     const g=await gptConditions(text,{conds:base.conds,max_extra_minutes:base.limit},true);
     if(!live())return;
     decodeChanges(g,u,text);u.gpt=true;part.origin=g.origin;part.destination=g.destination;
-    if(Object.keys(u.add).length||u.del.length||u.limit!=null)toast(lastAI==='local'?'로컬 AI가 조건을 해석했어요':'GPT가 조건을 해석했어요');
     part.route=!!g.origin||!!(part.route&&!g.destination)||!!(g.destination&&/까지/.test(text))||Object.keys(u.add).length||u.del.length||u.limit!=null||!!u.unsupported?.length
    }catch(e){if(!live())return;toast('기본 규칙으로 검색할게요')}
   }
@@ -7327,7 +7328,12 @@ document.addEventListener('click',async e=>{
   case 'retryRoute':{if(S.dest)startRoute(S.dest);break}
   case 'missingInfo':{
    const label=missingLabels(S.unsupported)[+v];
-   toast(label==='그늘 많은 길'?'그늘 정보가 없어 반영하지 못했어요.':'‘'+label+'’ 조건은 아직 경로 계산에서 지원하지 않아요.');
+   const row=el.closest('.rfloat'),open=el.getAttribute('aria-expanded')!=='true';
+   const reason=document.getElementById('cc-reason');
+   row.querySelectorAll('.cc-missing').forEach(chip=>chip.setAttribute('aria-expanded',String(open&&chip===el)));
+   reason.hidden=!open;
+   reason.textContent=open?(label==='그늘 많은 길'?'그늘 정보가 없어 반영하지 못했어요.':'‘'+label+'’ 조건은 아직 경로 계산에서 지원하지 않아요.'):'';
+   syncCtlTop();
    break
   }
   case 'condMap':
@@ -7337,7 +7343,6 @@ document.addEventListener('click',async e=>{
    try{ensureElev()}catch(_){}render();
    if(a==='condMap'){
     if(e.detail===0)document.querySelector('.cc-map[data-cond="'+el.dataset.cond+'"]')?.focus({preventScroll:true});
-    toast(overlayName(v)+(on?' 표시 켬':' 표시 숨김')+' · 경로 조건은 유지돼요')
    }
    break
   }
@@ -7360,7 +7365,7 @@ document.addEventListener('click',async e=>{
    S.ignored=x.ignored||[];S.conds=JSON.parse(JSON.stringify(x.c||{}));S.limit=x.lim!=null?x.lim:5;S.limitSet=!!x.ls;
    S.start=x.cur?{name:'현재 위치',sub:meSub||(ME?'내 위치':(S.start&&S.start.sub)||'현재 위치'),ll:ME?ME.ll:(S.start&&S.start.ll)||x.st.ll}:{name:'출발',sub:x.st.sub||x.st.name,ll:x.st.ll};
    S.via=(x.via||[]).map(v=>({name:v.name,ll:v.ll,autoToilet:v.autoToilet}));S._keepVia=true;S.routes=null;S.sel=null;S.err=null;
-   toast('지난 조건 그대로 길을 찾아요');startRoute({name:x.d,sub:x.ds||'',ll:x.dl});S._keepVia=false;break}
+   startRoute({name:x.d,sub:x.ds||'',ll:x.dl});S._keepVia=false;break}
   case 'displayTab':S.displayTab=v;render();break;
   case 'displayClose':if(el.classList.contains('scrim')&&e.target!==el)break;S.displayTab=null;render();break;
   case 'facilityLayer':if(el.closest('.display-sheet')){const on=toggleMapLayer(el.dataset.n);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));const peer=oursCtl.getContainer().querySelector('[data-n="'+el.dataset.n+'"]');peer.classList.toggle('on',on);peer.setAttribute('aria-pressed',String(on));if(S.screen==='chat')drawMap()}break;
@@ -8239,7 +8244,7 @@ function recommendationReason(route){
 function resultsHTML(){
  const m=MD(),ac=m==='walk'||m==='bike';
  let h=`<div class="topbar"><div class="rbox"><button class="swp" data-act="swapDir" aria-label="출발·도착 바꾸기">${ic('swap',24,'#667580')}</button><div class="rrows"><div class="rrow" data-act="changeStart"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b></div></div><button class="viab" data-act="via" aria-label="경유지 추가">${ic('plus',22,'#99a2ad')}</button><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button><button class="ib sm" data-act="moreMenu" aria-label="더보기">${ic('more',22,'#667580')}</button></div></div>${mtabsHTML()}${m==='walk'&&S.routes?condOpacityHTML():''}</div>
- <div class="rbottom" id="rsheet">${m==='walk'?routeNotice():''}<div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div>`;
+ <div class="rbottom" id="rsheet">${m==='walk'?routeNotice():''}<div class="rfloat"><button class="aibtn" data-act="editCond" ${S.loading?'disabled':''}>조건 수정</button>${ac?condRow():''}</div><div id="cc-reason" class="cc-reason" role="status" hidden></div>`;
  if(!S.routes){const em=S.err&&((S.errMsg&&S.errMsg[m])||'경로를 가져오지 못했어요. 인터넷 연결을 확인해 주세요.');
   h+=`<div class="rcards"><div class="rcd on rcd-wait" style="width:100%">${S.err?`<b>${esc(MODEN[m])} 경로가 없어요</b><p class="mini" style="margin-top:4px">${esc(em)}</p><div class="two" style="margin-top:8px"><button class="btn b1 blue" data-act="retryRoute">다시 시도</button><button class="btn b3" data-act="mode" data-v="walk">도보로 보기</button></div>`:`<div class="skel" style="padding:14px 0"><div class="spin"></div><b>${esc(S.loadMsg||'실제 경로를 찾는 중…')}</b></div>`}</div></div>`;return h+'</div>'}
  const rs=rank(),recommended=rs[0];
@@ -8709,7 +8714,7 @@ async function gptRefine(text,u,current,quiet=false){
  if(!(conditionsUrl||ollamaOK)||u.similar||!['route','refine'].includes(u.intent))return;
  try{const g=await gptConditions(text,current);decodeChanges(g,u,text);
   u.gpt=true;if(u.intent==='route'&&S.routes)u.intent='refine';
-  if(!quiet)toast(lastAI==='local'?'로컬 AI가 조건을 해석했어요':'GPT가 조건을 해석했어요')}
+ }
  catch(e){toast('GPT 응답을 못 받아 기본 규칙으로 해석했어요')}}
 
 /* --- 로컬 AI(Ollama) 조건 해석: 이 컴퓨터에 Ollama와 모델이 있으면 먼저 쓰고, 없거나 실패하면 GPT → 기본 규칙 순으로 넘어간다 --- */
