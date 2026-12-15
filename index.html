@@ -859,8 +859,13 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rbottom .rbar.rbar{padding-top:3px!important}
 #phone:has(.rbottom) .toast{bottom:auto;top:calc(var(--ctl-top,230px) + 46px);left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 48px);padding:8px 16px;border-radius:999px;font-size:13px;box-shadow:0 4px 14px rgba(20,30,60,.25)}
 #phone:has(.o2-btn.open) .cond-op{visibility:hidden}
-.rfloat .cc.cc.cc-map{pointer-events:auto!important;cursor:pointer;transition:opacity .2s}
-.rfloat .cc.cc.cc-off{opacity:.45;text-decoration:line-through}
+.rfloat .cc.cc.cc-map{display:inline-flex;align-items:center;gap:5px;min-height:28px;pointer-events:auto!important;cursor:pointer}
+.cc-key{display:inline-grid;place-items:center;width:18px;height:18px;transition:opacity .2s}
+.cc-key .map-symbol{box-shadow:none}
+.cc-key-line{width:17px;border-top:5px solid var(--stroke);border-radius:3px}
+.cc-key-line.dark{border-top:4px dashed #151515}
+.cc-key-area{width:16px;height:13px;border:1px solid #B47700;background:#FFC24755;border-radius:4px}
+.cc-off .cc-key{filter:grayscale(1);opacity:.32}
 .rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
 .rcards .rcd.rcd.rcd-wait::before,.rcards .rcd.rcd.rcd-wait::after{content:none!important}
 .rbottom .rcards.rcards:last-child{padding-bottom:calc(var(--bot) + 20px)!important}
@@ -6586,7 +6591,8 @@ function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.in
  if(!n.t){n.t=Date.now();const names=[...n.keys.map(k=>CL[k]),...(n.lim?['시간 제한']:[])].filter(Boolean);setTimeout(()=>{toast('✓ '+names.map(x=>'‘'+x+'’').join(', ')+' 조건을 반영했어요');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('show'),3800)},0)}const gone=Date.now()-n.t;
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
  return ` data-new="fade" style="--nd:-${gone}ms"`}
-function condRow(){const fresh=S.newConds?.keys||[],k=Object.keys(S.conds).sort((a,b)=>fresh.includes(b)-fresh.includes(a)||S.conds[b]-S.conds[a]);const a=k.map(x=>{const [c,t]=condMapAttr(x);return `<span class="cc on ${preferenceTone[x]||''}${c}"${t}${newCondAttr(x)}>${CL[x]}${x==='stairs'?(hardStairs()?' · 필수':' · 선호'):''}</span>`});if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
+function condRow(){const fresh=S.newConds?.keys||[],k=Object.keys(S.conds).sort((a,b)=>fresh.includes(b)-fresh.includes(a)||S.conds[b]-S.conds[a]);const a=k.map(conditionChip);
+ if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
 function barHTML(r){const g=Math.min(100,Math.round(r.gaps.reduce((a,x)=>a+(x.e-x.s),0)/r.dlen*100)),m=Math.min(100-g,r.main),o=Math.max(0,100-g-m);return `<div class="mbar"><i class="m" style="width:${m}%"></i><i class="r" style="width:${o}%"></i><i class="p" style="width:${g}%"></i></div><div class="mleg"><span><i class="m"></i>큰길 ${m}%</span><span><i class="r"></i>골목 ${o}%</span>${g?`<span><i class="p"></i>미확인 ${g}%</span>`:''}</div>`}
 function resultsHTML(){
  let h=`<div class="topbar"><div class="rbox"><div class="rrows"><div class="rrow"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b><button class="ib sm stb" data-act="saveDest" aria-label="저장">${ic('star',22,isSaved(S.dest)?'#FFC247':'#c3c9d0')}</button></div></div><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button></div><button class="rreq" data-act="editCond">${ic('spark',16,'#0878D1')}<span>${S.req?esc(S.req):'원하는 길을 말해 보세요'}</span><em>수정</em></button></div><div class="ccrow">${condRow()}</div></div><div class="rbottom" id="rsheet">`;
@@ -7306,7 +7312,16 @@ document.addEventListener('click',async e=>{
   case 'unsave':{const p=(S._plist||[])[+el.dataset.i];if(!p)break;LS.set(K('saved'),LS.get(K('saved'),[]).filter(q=>q.name!==p.name));toast('저장을 해제했어요');render();break}
   case 'retryRoute':{if(S.dest)startRoute(S.dest);break}
   case 'condMap':
-  case 'mapOverlay':{S.overlayOverride={...S.overlayOverride,[v]:!routeOverlayKeys().includes(v)};try{ensureElev()}catch(_){}render();break}
+  case 'mapOverlay':{
+   const on=!routeOverlayKeys().includes(v);
+   S.overlayOverride={...S.overlayOverride,[v]:on};
+   try{ensureElev()}catch(_){}render();
+   if(a==='condMap'){
+    if(e.detail===0)document.querySelector('.cc-map[data-cond="'+el.dataset.cond+'"]')?.focus({preventScroll:true});
+    toast(overlayName(v)+(on?' 표시 켬':' 표시 숨김')+' · 경로 조건은 유지돼요')
+   }
+   break
+  }
   case 'mapLocate':locateMe();break;
   case 'pfPick':{const k=el.dataset.k,o=(S._pfSug||{})[k]&&S._pfSug[k][+el.dataset.i];if(!o)break;S.prof[k]={name:o.name,sub:o.sub,ll:o.ll};const inp=$('#pf-'+k);if(inp)inp.value=o.name;const sg=$('#pf-sg-'+k);if(sg)sg.innerHTML='';break}
   case 'pfLabel':{
@@ -8440,7 +8455,19 @@ function ovSummary(r,k){
 {const _cs=colorSelected;colorSelected=function(){_cs();try{drawOvl()}catch(e){console.warn('overlay',e)}}}
 const COND_OVERLAY={toilet:'toilet',awayToilet:'toilet',quiet:'major',noisy:'major',main:'major',sideRoad:'side',crowd:'shops',busy:'shops',turns:'turn',manyTurns:'turn',rest:'rest',lessRest:'rest',cctv:'cctv',lessCctv:'cctv',acc:'acc',throughAcc:'acc',crime:'crime',crimeMore:'crime',dark:'dark',stairs:'stairs',withStairs:'stairs',bell:'bell',lessBell:'bell'};
 function condOverlay(k){return k==='bright'?'lighting':COND_OVERLAY[k]}
-function condMapAttr(k){const f=MD()==='walk'&&condOverlay(k);if(!f||!OVL[f])return ['',''];const on=routeOverlayKeys().includes(f);return [on?' cc-map':' cc-map cc-off',` data-act="condMap" data-v="${f}" role="button" tabindex="0" aria-pressed="${on}" aria-label="${CL[k]} 지도 표시 ${on?'끄기':'켜기'}"`]}
+function overlayName(key){return OVL[key].label.split(' · ')[0]}
+function conditionSymbol(key){
+ if(key==='acc')return '<span class="cc-key-area"></span>';
+ if(markerColors[key])return symbolBadge(key);
+ return `<span class="cc-key-line ${key}" style="--stroke:${OVL[key].color}"></span>`
+}
+function conditionChip(k){
+ const key=MD()==='walk'&&condOverlay(k),tone=preferenceTone[k]||'';
+ const label=CL[k]+(k==='stairs'?(hardStairs()?' · 필수':' · 선호'):'');
+ if(!key||!OVL[key])return `<span class="cc on ${tone}"${newCondAttr(k)}>${label}</span>`;
+ const on=routeOverlayKeys().includes(key),name=overlayName(key);
+ return `<button type="button" class="cc on ${tone} cc-map${on?'':' cc-off'}" data-act="condMap" data-cond="${k}" data-v="${key}" aria-pressed="${on}" aria-label="${label}, 지도에 ${name} 표시" title="${name} 표시 ${on?'숨기기':'켜기'}"${newCondAttr(k)}><span class="cc-key" aria-hidden="true">${conditionSymbol(key)}</span>${label}</button>`
+}
 function routeOverlayKeys(){
  const features=COND_OVERLAY;
  const enabled=new Set(Object.keys(S.conds).filter(k=>S.conds[k]>0).map(k=>features[k]).filter(Boolean));
