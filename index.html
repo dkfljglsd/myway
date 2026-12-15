@@ -5575,7 +5575,7 @@ function drawMap(){
   const compare=walkComparison(),keys=compare&&compareTrial?comparisonKeys():null,palette=compare&&walkPalette(keys);
   const list=(navLike?S.routes.filter(r=>r.id===onId):S.routes).slice().sort((a,b)=>(a.id===onId)-(b.id===onId));
   list.forEach(r=>{const on=r.id===onId;
-   if(keys)highlightFacilityReach(r,on,activeMetric());
+   if(keys)drawFacilityBands(r,on,keys,!!palette.bright);
    if(keys&&palette.bright)roadBands(r,on,keys);
    const casing=L.polyline(r.coords,{color:'#fff',weight:on?16:10,opacity:on||compare?1:.35,lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
    const line=L.polyline(r.coords,{color:compare?(on?'#0878D1':'#98a3b8'):(ROUTE_COL[r.id]||'#0878D1'),weight:compare?(on?12:7):(on?10:5),opacity:on?1:(compare ? .85 : .32),lineCap:'round',lineJoin:'round'}).addTo(routeLayer);
@@ -8719,7 +8719,7 @@ function roadBands(r,on,keys){
   const segments=(r.runs||[]).filter(x=>x.c===(key==='major'?'M':'R')).map(x=>x.coords);
   if(!segments.length)continue;
   const focus=activeMetric();
-  L.polyline(segments,{className:'walk-band '+key,color:OVL[key].color,weight:(on?20:14)+(focus===key?4:0),
+  L.polyline(segments,{className:'walk-band '+key,color:OVL[key].color,weight:(on?20:14)+(focus===key&&!keys.has('cctv')&&!keys.has('bell')?4:0),
     opacity:focus&&focus!==key ? .38 : on?1:.8,lineCap:'butt',interactive:false}).addTo(routeLayer)
  }
 }
@@ -8733,15 +8733,21 @@ function stairTicks(r,on,keys){
  L.polyline(lines,{...opts,color:'#fff',weight:weight+2,dashArray:'4 3'}).addTo(routeLayer);
  L.polyline(lines,{...opts,className:'walk-stairs',color:OVL.stairs.color,weight,dashArray:'2 5',dashOffset:'-1'}).addTo(routeLayer)
 }
-// Show distance along the route only while the card metric is active.
-function highlightFacilityReach(r,on,key){
- if(key!=='cctv'&&key!=='bell')return;
- const ranges=key==='bell'?routeFx(r).bell.rg:r.metricRanges?.cctv.rg;
- if(!ranges?.length)return;
- const lines=ranges.map(([a,b])=>r.dense.slice(a,b+1));
- const opts={color:markerColors[key],interactive:false,lineCap:'butt',lineJoin:'round'};
- L.polyline(lines,{...opts,weight:on?32:24,opacity:.27,className:'reach-halo'}).addTo(routeLayer);
- L.polyline(lines,{...opts,weight:on?24:18,opacity:.95,className:'reach-band '+key}).addTo(routeLayer)
+// Draw the outer band first. Reserve a separate edge for each enabled distance.
+function drawFacilityBands(r,on,keys,hasLighting){
+ const roads=hasLighting&&(keys.has('major')||keys.has('side'));
+ const base=(on?16:10)+(roads?4:0);
+ const bands=[['cctv',r.metricRanges?.cctv.rg],['bell',keys.has('bell')&&routeFx(r).bell.rg]]
+  .filter(([key,ranges])=>keys.has(key)&&ranges?.length);
+ const focus=activeMetric();
+ for(let i=bands.length-1;i>=0;i--){
+  const [key,ranges]=bands[i];
+  const lines=ranges.map(([a,b])=>r.dense.slice(a,b+1));
+  const weight=base+4*(i+1);
+  const opts={color:markerColors[key],interactive:false,lineCap:'butt',lineJoin:'round'};
+  if(key===focus)L.polyline(lines,{...opts,weight:weight+10,opacity:.32,className:'reach-halo'}).addTo(routeLayer);
+  L.polyline(lines,{...opts,weight,opacity:focus&&focus!==key ? .42 : on||focus===key ? 1 : .83,className:'reach-band '+key}).addTo(routeLayer)
+ }
 }
 function walkPalette(active){
  const keys=compareTrial?[...(active||comparisonKeys())]:routeOverlayKeys();
@@ -8762,7 +8768,7 @@ function walkColorKey(){
  for(const [key,style] of [['stairs','ticks'],['acc','zone'],['crime','zone']]){
   if(keys.has(key))html+=item(metricColor(key),metricNames[key],key,style)
  }
- if(focus==='cctv'||focus==='bell')html+=item(metricColor(focus),metricNames[focus]+' 이내',focus,'reach');
+ for(const key of ['cctv','bell'])if(keys.has(key))html+=item(metricColor(key),metricNames[key],key,'reach');
  if(['turn','rest','toilet','shops'].includes(focus))html+=item(metricColor(focus),metricNames[focus],focus,'facility-name');
  return '<div class="walk-key multi" aria-label="경로 구간 표시">'+html+'</div>'
 }
@@ -8794,7 +8800,7 @@ function drawOne(r,k){const o=OVL[k],f=fxOf(r,k);
  if(!f)return;
  f.rg.forEach(([s,e])=>{if(e>s)L.polyline(r.dense.slice(s,e+1),{color:o.color,weight:o.weight||10,dashArray:o.dash||null,lineCap:'round',interactive:false}).addTo(routeLayer)});
  (f.pts||[]).forEach(p=>L.circleMarker(p,{radius:5,color:'#fff',weight:1.5,fillColor:o.color,fillOpacity:1,interactive:false}).addTo(routeLayer))}
-function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+(compareTrial&&walkComparison()&&S.routes?.length?walkColorKey()+'<div class="lg-r">파란 테두리는 선택한 경로예요. 시설 아이콘은 등록 위치예요. 카드에서 CCTV나 비상벨 수치를 누르면 가까운 구간에 4초간 색 띠가 나타나요.</div>':legendHTML());if(MD()!=='walk')return legend;const r=route(S.sel);
+function routeDisplayHTML(){const legend='<h3>경로 범례</h3>'+(compareTrial&&walkComparison()&&S.routes?.length?walkColorKey()+'<div class="lg-r">파란 테두리는 선택한 경로예요. 시설 아이콘은 등록 위치예요. 바깥쪽 파란 띠는 CCTV 30m 이내, 빨간 띠는 비상벨 50m 이내 구간이에요. 두 조건이 겹치면 빨간 띠가 더 바깥쪽에 표시돼요.</div>':legendHTML());if(MD()!=='walk')return legend;const r=route(S.sel);
  const chips=nearby=>Object.entries(OVL).filter(([k])=>!!nearbyLayers[k]===nearby).map(([k,o])=>`<button class="lg-ov${routeOverlayKeys().includes(k)?' on':''}" data-act="mapOverlay" data-v="${k}" aria-pressed="${routeOverlayKeys().includes(k)}">${symbolShape(k)?symbolBadge(k):`<i class="lg-dot" style="background:${o.color}"></i>`}${o.label}</button>`).join('');
  const sum=r?routeOverlayKeys().filter(k=>OVL[k]).map(k=>`<div class="lg-r">${symbolShape(k)?symbolBadge(k):`<i class="lg-l" style="background:${OVL[k].color}"></i>`}<span>${ovSummary(r,k)}</span></div>`).join(''):'';
  return '<h3>경로에서 150m 이내</h3><div class="lg-ovs">'+chips(true)+'</div><h3>선택한 경로</h3><div class="lg-ovs">'+chips(false)+'</div>'+(sum&&'<h3>지금 켜 둔 표시</h3>'+sum)+legend}
