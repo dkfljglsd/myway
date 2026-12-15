@@ -9001,10 +9001,10 @@ for(const [base,reverse] of DIRECTIONS)for(const key of [base,reverse])for(const
 for(let n=0;n<=15;n++){const id='pref-lim'+n;TITEM[id]=[id,'추가 시간 '+n+'분 이내','a','lim'+n]}
 
 /* 첫 화면 · MY WAY 오프닝 */
-const WAY_INTRO_MS=1500;
+const WAY_INTRO_MS=1500, WAY_RETURN_MS=600;
 function wayIntroHTML(){
  const playing=framePreview?'':' is-playing';
- return `<div class="way-intro${playing}" style="--way-intro-time:${WAY_INTRO_MS}ms" role="img" aria-label="MY WAY">
+ return `<div class="way-intro${playing}" style="--way-intro-time:${S.introMs??WAY_INTRO_MS}ms" role="img" aria-label="MY WAY">
   <span class="way-intro-wordmark way-wordmark" aria-hidden="true">MY WAY</span>
  </div>`
 }
@@ -9073,15 +9073,19 @@ if(framePreview){
 }else{
  try{await loadGoogleMaps()}catch(error){console.warn(error.message)}
  const mapOK=await initMap();try{initOursLayers()}catch(e){console.warn("layers",e)}try{initLive()}catch(e){console.warn('live',e)}
- S.screen='splash';render();if(mapOK)fitView(false);
+ const returning=hasUser||LS.get('bk_onboarding_done',false);
+ const resume=()=>go(hasUser?'home':'who',{animate:false});
  loadEnv();
- if(hasUser||LS.get('bk_onboarding_done',false)){
-  go(hasUser?'home':'who',{animate:false});return
+ if(returning&&matchMedia('(prefers-reduced-motion: reduce)').matches){
+  resume();return
  }
+ S.introMs=returning?WAY_RETURN_MS:WAY_INTRO_MS;
+ S.screen='splash';render();if(mapOK)fitView(false);
  setTimeout(()=>{
- if(S.screen!=='splash')return;
+  if(S.screen!=='splash')return;
+  if(returning){resume();return}
   S.onb=0;go('onb')
- },WAY_INTRO_MS);
+ },S.introMs);
 }
 }
 startApp().catch(error=>{
