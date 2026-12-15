@@ -17,6 +17,19 @@
 </script>
 <script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;type=content-script&amp;dmn=file.notion.com&amp;url=https%3A%2F%2Ffile.notion.com%2Ff%2Ff%2F93d11ceb-7325-81c7-b527-000380f7a9c9%2Ff32d1a92-01d0-4391-9cae-a00ee4feae13%2Fbright_app.html%3Ftable%3Dblock%26id%3D42311ceb-7325-8058-8fa7-ec2a13e3dc9c%26spaceId%3D93d11ceb-7325-81c7-b527-000380f7a9c9%26expirationTimestamp%3D1795651200000%26signature%3DLe-ffu9tyPUpvs63WRM85lzgpkNK-VWVpFLXolLIo34%26download%3Dtrue%26downloadName%3Dbright_app.html&amp;app=firefox.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script>
+// A file tab may discover the local app, but never calls its AI endpoint directly.
+const mywayLocalApp=(async()=>{
+ if(location.protocol!=='file:'||window.self!==window.top||new URLSearchParams(location.search).has('offline'))return false;
+ const base='http://localhost:8787/';
+ try{
+  const response=await fetch(base+'myway-local.txt',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(650)});
+  if(response.ok&&await response.text()==='myway-local-v1'){
+   location.replace(base);
+   return true
+  }
+ }catch{}
+ return false
+})();
 const leafletReady=new Promise(resolve=>{
  const script=document.createElement('script');
  script.onload=script.onerror=()=>resolve();
@@ -9031,6 +9044,7 @@ async function prepareMap(walking){
  drawMap();fitView(false)
 }
 async function startApp(){
+ if(await mywayLocalApp)return;
 const user=LS.get('bk_user',null),hasUser=user&&Object.hasOwn(USERS,user.persona);
  fresh(hasUser?user.persona:'minjun');
 if(framePreview){
