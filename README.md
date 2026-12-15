@@ -41,11 +41,11 @@ Windows에서는 `MYWAY.cmd`, macOS에서는 `MYWAY.command`를 더블클릭해�
 
 | 실행 환경 | 조건을 해석하는 순서 |
 | --- | --- |
-| GitHub Pages | 운영 Worker의 OpenAI → 내장 규칙 |
+| GitHub Pages | 운영 Worker의 OpenAI → 로컬 Ollama → 내장 규칙 |
 | `http://localhost:8787` | 개발용 Worker의 OpenAI → 로컬 Ollama → 내장 규칙 |
 | 파일 모드 | 로컬 Ollama → 내장 규칙 |
 
-로컬에서는 운영 Worker의 키를 사용할 수 없습니다. OpenAI 키 없이 AI로 조건을 해석하려면 Ollama를 사용할 수 있습니다. GitHub Pages에서는 방문자의 컴퓨터에 있는 Ollama에 연결하지 않습니다.
+로컬 Ollama는 앱을 연 컴퓨터에서 실행됩니다. GitHub Pages에서도 OpenAI 요청이 실패하면 브라우저가 `localhost:11434`로 연결을 시도합니다. 연결이 차단되거나 모델이 없으면 내장 규칙으로 해석합니다.
 
 ### Ollama 연결하기
 
@@ -57,7 +57,9 @@ ollama pull qwen3:4b-instruct
 
 [설치된 모델 목록](http://localhost:11434/api/tags)에 `qwen3:4b-instruct`가 있는지 확인하세요. 연결할 수 없으면 Ollama 앱을 열거나 별도 터미널에서 [`ollama serve`](https://docs.ollama.com/cli)를 실행하세요.
 
-OpenAI가 정상 응답하면 Ollama를 호출하지 않습니다. Ollama 연결만 확인하려면 다음 순서로 테스트하세요.
+GitHub Pages에서 Ollama를 사용하려면 [Ollama의 허용 출처 설정](https://docs.ollama.com/faq#how-can-i-allow-additional-web-origins-to-access-ollama)에 따라 `OLLAMA_ORIGINS`에 `https://dkfljglsd.github.io`를 추가하고 Ollama를 다시 시작하세요. 이 설정은 해당 출처의 모든 페이지에 적용됩니다.
+
+OpenAI가 정상 응답하면 Ollama를 호출하지 않습니다. 로컬에서 Ollama 연결을 확인하려면 다음 순서로 테스트하세요.
 
 1. `worker/.dev.vars.dev`에서 `OPENAI_API_KEY`를 비워 둔 상태로 `npm start`를 실행합니다.
 2. [기본 화면](http://localhost:8787/)에서 개발자 도구의 네트워크 탭을 열고 검색창에 위 예문을 입력합니다.

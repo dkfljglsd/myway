@@ -8999,12 +8999,13 @@ CL.bell='비상벨 가까운 길';NOUN.bell='비상벨 근처';
 {const _sr=scoreRoutes;scoreRoutes=function(rs){_sr(rs);try{const ok=rs.every(r=>routeFx(r).bell.cov>=r.dlen*.99),sc=ok?rel(rs.map(r=>routeFx(r).bell.pct),true,6):rs.map(()=>2);rs.forEach((r,i)=>{r.good.bell=sc[i]})}catch(e){rs.forEach(r=>{r.good.bell=2})}}}
 {const _ga=gainsA;gainsA=function(r){const o=_ga(r);if(S.conds.bell&&r.good.bell>=2){const f=routeFx(r).bell;const t=f.cov?`비상벨 50m 안을 지나는 구간이 ${f.pct}%로 후보 중 많은 편이에요.`:'비상벨 자료가 없는 곳이라 비교하지 못했어요.';return[...o.filter(x=>!/특별히 좋은 점/.test(x)),t]}return o}}
 
-const allowOllama=!framePreview&&(location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
+const isGitHubPages=location.origin==='https://dkfljglsd.github.io';
+const allowOllama=!framePreview&&(isGitHubPages||location.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(location.hostname));
 const conditionsUrl=(()=>{
  const value=document.querySelector('meta[name="myway-conditions-url"]')?.content.trim();
  if(framePreview)return '';
  if(location.origin==='http://localhost:8787')return '/conditions';
- if(location.origin!=='https://dkfljglsd.github.io'||!value)return '';
+ if(!isGitHubPages||!value)return '';
  try{
   const url=new URL(value);
   if(url.protocol==='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))return url.href
