@@ -1,53 +1,78 @@
-# MY WAY 조건 해석
+# MY WAY 조건 해석 API
 
-정적 앱은 지도와 길찾기를 직접 처리한다. Worker는 POST /conditions에서 문장, 현재 조건, 장소 추출 여부, 도착 후 피드백 여부만 받아 OpenAI에 전달한다. Ollama가 연결되면 먼저 사용한다. Worker 주소가 비어 있거나 호출이 실패하면 기본 규칙으로 처리할 수 있다.
+Cloudflare Worker가 길찾기 문장, 보행 취향, 도착 후 피드백에서 경로 조건을 추출합니다. 지도 표시와 경로 계산은 브라우저에서 처리합니다.
 
-## 로컬 검증
+| 환경 | 앱 주소 | 요청 주소 |
+| --- | --- | --- |
+| 로컬 | `http://localhost:8787/` | `http://localhost:8787/conditions` |
+| 운영 | `https://dkfljglsd.github.io/myway/` | `https://myway-conditions.khb100100.workers.dev/conditions` |
 
-worker 폴더에서 실행한다. 테스트는 가상 응답을 사용한다.
+## 로컬 실행
+
+저장소 루트에서 [개발 환경 설정](../README.md#google-지도와-openai-연결하기)을 마친 뒤 `npm start`를 실행하세요. Worker만 테스트하려면 저장소 루트에서 다음 명령을 실행합니다. API 키는 필요하지 않습니다.
 
 ```sh
-node --test worker.test.mjs
-npx wrangler@4 deploy --dry-run --outdir .wrangler/check
+node --test worker/worker.test.mjs
 ```
 
-## Windows · macOS · Linux에서 실행
+개발 서버에 직접 요청할 때는 `Origin`을 포함하세요. 아래 예제는 `worker/.dev.vars.dev`에 등록한 키로 OpenAI를 호출합니다.
 
-Node.js 22.12 이상과 npm을 설치한 뒤 저장소 루트에서 `npm start`를 실행한다. 최초 실행 시 Wrangler를 내려받기 위해 인터넷 연결이 필요하다.
+```sh
+curl -i http://localhost:8787/conditions \
+  -H 'Origin: http://localhost:8787' \
+  -H 'Content-Type: application/json' \
+  --data '{"text":"유성온천역까지 밝은 길로, 5분 더 걸려도 돼","places":true}'
+```
 
-| 운영체제 | 실행 방법 |
-|---|---|
-| Windows | MYWAY.cmd 더블클릭 |
-| macOS | MYWAY.command 더블클릭 또는 터미널에서 `sh MYWAY.command` |
-| Linux | 터미널에서 `sh MYWAY.sh` |
+## 요청과 응답
 
-http://localhost:8787/ 에서 열리며, 같은 서버가 이미 실행 중이면 재사용한다. 브라우저가 자동으로 열리지 않으면 주소를 직접 입력한다. 터미널에서 Ctrl+C를 누르면 해당 터미널에서 시작한 서버가 종료된다. 그래픽 환경이 없는 Linux에서는 `MYWAY_NO_OPEN=1 npm start`를 사용한다.
+`POST /conditions`에 JSON을 보냅니다.
 
-- Google 지도 개발 키는 worker/.dev.vars.dev의 GOOGLE_MAPS_BROWSER_KEY를 먼저 사용하고, 없으면 루트 .env의 동일 항목을 읽는다. 브라우저에 제공되는 키이므로 Google Cloud에서 허용 웹사이트를 http://localhost:8787/* 로 제한한다. 운영 HTML은 변경되지 않는다.
-- GPT는 worker/.dev.vars.dev의 OPENAI_API_KEY를 사용한다. 이 키는 정적 HTML에 복사되지 않는다.
-- 개발 서버가 켜진 상태로 index.html을 열면 로컬 앱으로 이동한다. 서버가 꺼져 있거나 브라우저가 연결 확인을 막으면 파일 모드가 유지된다. 주소에 ?offline을 붙이면 자동 전환을 생략한다.
-- 파일과 localhost, GitHub Pages의 브라우저 저장 공간은 서로 다르다. 프로필과 취향은 실행 환경마다 별도로 저장된다.
+| 필드 | 형식 | 용도 |
+| --- | --- | --- |
+| `text` | 문자열, 필수 | 해석할 문장. 공백만 있는 입력은 허용하지 않으며 최대 500자입니다. |
+| `places` | 불리언 | 출발지와 도착지도 추출할 때 `true` |
+| `feedback` | 불리언 | 도착 후 피드백을 해석할 때 `true` |
+| `current.conds` | 객체 | 현재 선택한 조건과 중요도. 예를 들어 `{"bright":3}` |
+| `current.max_extra_minutes` | 정수 또는 `null` | 최단 시간에 더해 허용할 시간. 0~15분 |
 
-## 개발용 앱 실행
+`places`와 `feedback`의 기본값은 모두 `false`입니다. 두 필드를 동시에 `true`로 보낼 수 없습니다.
 
-Wrangler를 직접 실행하려면 저장소 루트에서 다음 명령을 사용한다.
+성공하면 `changes`, `max_extra_minutes`, `unsupported`를 반환합니다. `places`가 켜져 있으면 `origin`과 `destination`도 포함합니다. `changes`의 각 값은 양수와 음수로 선호 방향을, 절댓값 1~3으로 강도를 나타냅니다. `0`은 조건 해제, `null`은 기존 조건 유지입니다.
+
+## 운영 배포
+
+아래 명령은 `worker/` 디렉터리에서 실행합니다. 운영 Worker 이름은 `myway-conditions`입니다.
 
 ```sh
 cd worker
-npx wrangler@4 dev --env dev --local --ip 127.0.0.1 --port 8787
+npx wrangler@4 whoami
+npx wrangler@4 deploy --dry-run --outdir .wrangler/check
 ```
 
-브라우저에서 http://localhost:8787 을 연다. 주소의 호스트는 localhost를 사용한다. 127.0.0.1과 포트 8000은 허용하지 않는다. Wrangler가 개발용 HTML과 연결 확인 파일을 .wrangler/site에 만들고 같은 주소의 /conditions에서 개발용 Worker를 실행한다. 기존 Python 서버는 필요 없다. 종료는 Ctrl+C로 한다.
+로그인이 필요하면 `npx wrangler@4 login`을 실행하세요. 운영 키를 처음 등록하거나 교체할 때만 다음 명령으로 입력합니다.
 
-실제 GPT 호출을 테스트하려면 worker/.dev.vars.dev 파일에 OPENAI_API_KEY를 한 줄로 설정하고 다시 시작한다. 이 파일은 Git에서 제외된다. 개발용 키로 OpenAI를 호출하면 실제 비용이 발생한다. 키가 없으면 Worker가 503을 반환하고 앱이 기본 규칙을 사용한다. Ollama가 실행 중이면 먼저 사용하므로 GPT를 확인할 때는 브라우저 네트워크 탭에서 /conditions 요청 여부를 확인한다.
+```sh
+npx wrangler@4 secret put OPENAI_API_KEY
+```
 
-운영 Worker와 개발 Worker는 각자 지정한 Origin만 허용한다. 개발 환경은 로컬 실행 전용이며 공개 배포에는 --env dev를 사용하지 않는다.
+운영 계정과 대상을 확인한 뒤 배포합니다. `--env dev`는 로컬 실행용입니다.
 
-## 공개 배포 시 설정
+```sh
+npx wrangler@4 deploy
+```
 
-1. Cloudflare 계정에서 myway-conditions Worker를 배포한다. wrangler.toml의 APP_ORIGIN은 현재 GitHub Pages 출처인 https://dkfljglsd.github.io 이다. 경로와 마지막 슬래시는 넣지 않는다.
-2. Cloudflare 대시보드의 Worker 설정에서 OPENAI_API_KEY를 Secret으로 등록한다. 키는 HTML, 저장소, 일반 환경변수 파일에 넣지 않는다.
-3. 배포 주소 끝에 /conditions를 붙여 루트 index.html의 myway-conditions-url 메타 태그 content에 넣고 정적 앱을 배포한다. 예시 주소는 https://myway-conditions.example.workers.dev/conditions 이다.
-4. GitHub Pages에서 조건을 입력한 뒤 /conditions 응답을 확인한다. 파일을 직접 열면 출처가 null이므로 배포 Worker 요청은 거절된다.
+Worker 주소가 바뀌면 [index.html](../index.html)의 `myway-conditions-url`에 새 주소와 `/conditions` 경로를 넣으세요. Pages 도메인이 바뀌면 같은 파일의 `conditionsUrl` 출처 검사와 [wrangler.toml](wrangler.toml)의 `APP_ORIGIN`을 함께 변경하세요. 출처에는 경로와 마지막 슬래시를 넣지 않습니다.
 
-OpenAI API 사용료는 별도다. 기본 제한은 IP별 60초당 10회이며 접속 위치에 따라 집계된다. 출처 검사와 호출 제한은 사용자 인증이나 총비용 상한을 보장하지 않는다. 공개 범위가 넓어지면 사용자 인증과 총사용량 제한을 추가한다. 모델은 기존 gpt-6.1-terra를 유지했다.
+## 오류 확인
+
+앱에서 `/conditions` 요청이 보이지 않으면 일반 검색창에 목적지와 조건을 한 문장으로 입력했는지 확인하세요. `demo=walk`는 문장 해석을 건너뜁니다. 로컬에서 Ollama의 `qwen3:4b-instruct` 모델에 연결되면 앱이 이 모델을 먼저 사용합니다.
+
+| 응답 | 확인할 항목 |
+| --- | --- |
+| `400` | 문장 길이, 조건 이름, 중요도, `places`와 `feedback`의 조합 |
+| `403` | 요청의 `Origin`과 해당 환경의 `APP_ORIGIN` 일치 여부. 로컬은 `localhost`로 접속 |
+| `413` / `415` | 본문 크기 8,192바이트 이하, `Content-Type: application/json` |
+| `429` | Worker 요청 제한 또는 OpenAI 요청 한도. 잠시 후 재시도 |
+| `502` / `504` | Cloudflare 로그에서 `MYWAY_AI`가 기록한 실패 단계와 응답 코드 확인 |
+| `503` | 해당 환경의 `OPENAI_API_KEY`와 `LIMIT` 바인딩 확인 |
