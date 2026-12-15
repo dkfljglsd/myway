@@ -18,13 +18,14 @@
 <script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;type=content-script&amp;dmn=file.notion.com&amp;url=https%3A%2F%2Ffile.notion.com%2Ff%2Ff%2F93d11ceb-7325-81c7-b527-000380f7a9c9%2Ff32d1a92-01d0-4391-9cae-a00ee4feae13%2Fbright_app.html%3Ftable%3Dblock%26id%3D42311ceb-7325-8058-8fa7-ec2a13e3dc9c%26spaceId%3D93d11ceb-7325-81c7-b527-000380f7a9c9%26expirationTimestamp%3D1795651200000%26signature%3DLe-ffu9tyPUpvs63WRM85lzgpkNK-VWVpFLXolLIo34%26download%3Dtrue%26downloadName%3Dbright_app.html&amp;app=firefox.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script>
 // A file tab may discover the local app, but never calls its AI endpoint directly.
+const compareTrial=new URLSearchParams(location.search).get('compare')==='1';
 const mywayLocalApp=(async()=>{
  if(location.protocol!=='file:'||window.self!==window.top||new URLSearchParams(location.search).has('offline'))return false;
  const base='http://localhost:8787/';
  try{
   const response=await fetch(base+'myway-local.txt',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(650)});
   if(response.ok&&await response.text()==='myway-local-v1'){
-   location.replace(base);
+   location.replace(compareTrial?base+'?compare=1':base);
    return true
   }
  }catch{}
@@ -1051,6 +1052,10 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .cmp-title small{color:#54636e}.rcd .cmp-list{display:grid;gap:4px;margin-top:5px}
 .cmp-row{font-size:var(--ui-meta)}.cmp-row b{margin-left:auto}.cmp-row small{font-weight:700;color:#54636e}
 .cmp-row .better{color:#0065ad}.cmp-row .worse{color:#bd142a}
+.metric-value{min-width:35px;padding:1px 4px;border-radius:6px;color:#075da6;text-decoration:underline dotted;text-underline-offset:3px}
+.metric-value[aria-pressed="true"]{background:#9025af;color:white;text-decoration:none}
+.walk-key .metric-key{color:#76198e}
+.walk-key .metric-key::before{background:none;height:0;border-top:3px dashed #9025af}
 .lg-ov svg{vertical-align:middle;margin-right:4px}
 .ux-info{background:#eef6ff;color:#124f83;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
 .ux-info.warn{background:#fff4df;color:#804204}
@@ -7432,6 +7437,14 @@ usePrefs(next);
    cards.querySelectorAll('.rcd-fold').forEach(b=>{b.setAttribute('aria-expanded',String(!S.cardsFold));b.setAttribute('aria-label',S.cardsFold?'경로 정보 펼치기':'경로 정보 접기')});
    break
   }
+  case 'markMetric':{
+   if(!compareTrial||!walkComparison()||!metricAvailable(v))break;
+   const key=activeMetric()===v?'':v;
+   metricChoices.set(S.routes,key);
+   document.querySelectorAll('.metric-value').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===key)));
+   $('.walk-key').outerHTML=walkColorKey();
+   drawMap();break
+  }
   case 'selRoute':{
    if(e.target.closest('.btn'))break;
    const selected=route(el.dataset.id);
@@ -7641,11 +7654,12 @@ function facilitiesNearRoute(r){
 }
 function attachOurs(rs){const O=OURS();
  rs.forEach(r=>{const d=r.dense;if(!d.every(oursIn)){r.cctvShare=r.accM=r.stairM=r.restN=null;return}
+  const marks=compareTrial?(r.metricRanges={cctv:{rg:[]},acc:{rg:[]},stairs:{rg:[]}}):null;
   let cc=0,accM=0,stM=0;
   for(let i=0;i<d.length;i++){const p=d[i],seg=i?hav(d[i-1],p):0;
-   if(oursNear(O.gC,p,30).length)cc++;
-   if(O.acc.some(a=>hav(p,a)<=a[2]))accM+=seg;
-   if(OURS_RAW.steps.some(s=>Math.abs(s[0]-p[0])<.0006&&dPS(p,s)<=10))stM+=seg;
+   if(oursNear(O.gC,p,30).length){cc++;if(marks&&i)rangesAdd(marks.cctv,i)}
+   if(O.acc.some(a=>hav(p,a)<=a[2])){accM+=seg;if(marks&&i)rangesAdd(marks.acc,i)}
+   if(OURS_RAW.steps.some(s=>Math.abs(s[0]-p[0])<.0006&&dPS(p,s)<=10)){stM+=seg;if(marks&&i)rangesAdd(marks.stairs,i)}
   }
   const facilities=facilitiesNearRoute(r);
   r.cctvShare=Math.round(cc/d.length*100);r.accM=Math.round(accM);r.stairM=Math.round(stM);r.restN=facilities.rest.length})}
@@ -8308,7 +8322,7 @@ function refStats(r){
   const title=r.id===base.id?'기준 경로 · 최단 시간':'최단 경로 대비';
   const time=conditionEvidence(r,'fast');
   const rows=metrics.map(({axis,label,value,change,tone})=>
-   `<div class="cmp-row">${sIc(statIcons[axis]||ICP.pin,'currentColor',15)}<span>${esc(label)}</span><b>${value}</b>${r.id===base.id?'':`<small class="${tone}">${change}</small>`}</div>`).join('');
+   `<div class="cmp-row">${sIc(statIcons[axis]||ICP.pin,'currentColor',15)}<span>${esc(label)}</span><b>${metricValue(axis,label,value)}</b>${r.id===base.id?'':`<small class="${tone}">${change}</small>`}</div>`).join('');
   return `${hardStairs()&&r.stairM>0?`<div class="rcd-bad">계단 ${r.stairM}m 포함</div>`:''}<div class="cmp-title"><b>${title}</b><small>${esc(time.replace(/^최단 대비\s*/,''))}</small></div><div class="rcd-stats cmp-list">${rows}</div>${briefRow(metrics.map(({axis,value})=>[axis,value]))}`
  }
 
@@ -8632,6 +8646,50 @@ function placeWalkLabels(){
   if(best){tag.setLatLng(best.point);taken.push(best)}
  }
 }
+// The opt-in comparison adds a dashed mark without replacing the base route colors.
+const metricChoices=new WeakMap();
+const metricNames={bright:'밝음 추정',major:'큰길',side:'이면도로',cctv:'CCTV 30m 이내',bell:'비상벨 50m 이내',stairs:'등록 계단',acc:'사고다발구역'};
+function metricAvailable(key){
+ if(!metricNames[key])return false;
+ return S.routes.every(r=>{
+  if(key==='bright')return r.lampOK&&r.brt;
+  if(key==='major'||key==='side')return r.roadClasses;
+  if(key==='bell')return routeFx(r).bell.cov>=r.dlen*.99;
+  return r.metricRanges?.[key]
+ })
+}
+function activeMetric(){
+ if(!compareTrial||!walkComparison()||!S.routes?.length)return '';
+ if(metricChoices.has(S.routes))return metricChoices.get(S.routes);
+ if(!walkPalette().bright)return '';
+ const keys=routeOverlayKeys();
+ if((S.conds.quiet||S.conds.noisy||S.conds.main)&&keys.includes('major'))return 'major';
+ if(S.conds.sideRoad&&keys.includes('side'))return 'side';
+ return ''
+}
+function metricValue(axis,label,value){
+ const key=axis==='quiet'?'major':axis==='main'?(S.conds.sideRoad?'side':'major'):axis;
+ if(!compareTrial||!metricAvailable(key))return value;
+ return `<button type="button" class="metric-value" data-act="markMetric" data-v="${key}" aria-pressed="${activeMetric()===key}" aria-label="${esc(label)} ${value}, 모든 경로에 점선 표시">${value}</button>`
+}
+function markWalkSegments(r,on,key){
+ if(!key)return;
+ let ranges;
+ if(key==='bell')ranges=routeFx(r).bell.rg;
+ else if(r.metricRanges?.[key])ranges=r.metricRanges[key].rg;
+ else{
+  const f={rg:[]};
+  for(let i=1;i<r.dense.length;i++){
+   if(key==='bright'?r.brt?.[i]:r.roadClasses?.[i]===(key==='major'?'M':'R'))rangesAdd(f,i)
+  }
+  ranges=f.rg
+ }
+ if(!ranges.length)return;
+ const lines=ranges.map(([a,b])=>r.dense.slice(a,b+1));
+ const opts={dashArray:'4 7',lineCap:'round',interactive:false};
+ L.polyline(lines,{...opts,weight:on?5:4,color:'#fff'}).addTo(routeLayer);
+ L.polyline(lines,{...opts,weight:on?3:2.5,color:'#9025af',className:'metric-mark'}).addTo(routeLayer)
+}
 function walkPalette(){
  const keys=routeOverlayKeys();
  if((keys.includes('lighting')||keys.includes('dark'))&&S.routes?.some(r=>r.lampOK&&r.brt))
@@ -8642,7 +8700,8 @@ function walkColorKey(){
  const palette=walkPalette();
  const entries=Object.values(palette);
  if(S.routes.some(r=>palette.bright?!r.lampOK||!r.brt:!r.roadClasses||r.roadClasses.includes('U')))entries.push([LC.gap,'미확인']);
- return '<div class="walk-key" aria-label="경로 구간 색상">'+entries.map(([color,label])=>`<span style="--ink:${color}">${label}</span>`).join('')+'</div>'
+ const key=activeMetric(),mark=key?'<span class="metric-key">'+metricNames[key]+'</span>':'';
+ return '<div class="walk-key" aria-label="경로 구간 색상">'+entries.map(([color,label])=>`<span style="--ink:${color}">${label}</span>`).join('')+mark+'</div>'
 }
 function paintWalkSegments(r,on,palette){
  const d=r.dense;
@@ -8659,6 +8718,7 @@ function paintWalkSegments(r,on,palette){
  for(const [type,segments] of lines){
   L.polyline(segments,{color:palette[type]?.[0]||LC.gap,weight:on?7:4,opacity:on?1:.85,lineCap:'butt',lineJoin:'round',interactive:false,className:'walk-segment'}).addTo(routeLayer)
  }
+ markWalkSegments(r,on,activeMetric());
 }
 function drawOvl(){
  const keys=S.screen==='chat'&&MD()==='walk'&&S.routes?routeOverlayKeys():[];
