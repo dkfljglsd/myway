@@ -8484,7 +8484,7 @@ function conditionSymbol(key){
 }
 function conditionChip(k){
  const key=MD()==='walk'&&condOverlay(k),tone=preferenceTone[k]||'';
- const label=CL[k]+(k==='stairs'?(hardStairs()?' · 필수':' · 선호'):'');
+ const label=k==='stairs'?'계단 없는 길 · '+(hardStairs()?'필수':'선호'):CL[k];
  if(!key||!OVL[key])return `<span class="cc on ${tone}"${newCondAttr(k)}>${label}</span>`;
  const on=routeOverlayKeys().includes(key),name=overlayName(key);
  return `<button type="button" class="cc on ${tone} cc-map${on?'':' cc-off'}" data-act="condMap" data-cond="${k}" data-v="${key}" aria-pressed="${on}" aria-label="${label}, 지도에 ${name} 표시" title="${name} 표시 ${on?'숨기기':'켜기'}"${newCondAttr(k)}><span class="cc-key" aria-hidden="true">${conditionSymbol(key)}</span>${label}</button>`
