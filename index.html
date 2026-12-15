@@ -843,11 +843,9 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .rfloat .aibtn{background:rgba(8,120,209,.85);box-shadow:none}
 .cc[data-new]{position:relative}
 .cc[data-new]::after{content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 2px #0878D1,0 0 14px 2px rgba(8,120,209,.55)}
-.cc[data-new="fade"]{animation:ccNewPop 5.2s ease-out both;animation-delay:var(--nd,0ms)}
-.cc[data-new="fade"]::after{animation:ccNewRing 5.2s ease-out both;animation-delay:var(--nd,0ms)}
-@keyframes ccNewPop{0%{transform:scale(1.18)}7%{transform:scale(1)}14%{transform:scale(1.12)}21%{transform:scale(1)}28%{transform:scale(1.08)}36%,100%{transform:none}}
+.cc[data-new="fade"]::after{animation:ccNewRing 2s ease-out both;animation-delay:var(--nd,0ms)}
 @keyframes ccNewRing{0%,55%{opacity:1}100%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.cc[data-new="fade"]{animation:none}}
+@media (prefers-reduced-motion:reduce){.cc[data-new="fade"]::after{animation:none;opacity:0}}
 .leaflet-marker-icon.candidate-camera{opacity:var(--cond-op,.55)}
 .leaflet-candidateSurroundings-pane .leaflet-marker-icon.candidate-camera{opacity:var(--cond-mk,.55)}
 .cond-op{pointer-events:auto;align-self:flex-start;display:flex;align-items:center;width:64px;height:28px;margin:3px 0 0 45px}
@@ -6596,14 +6594,14 @@ function placeHTML(){const p=S.place;if(!p)return '';const sv=isSaved(p);
  <div class="sheet auto" id="psheet"><div class="grab"><i></i></div><div class="sbody"><div class="plhd"><div style="min-width:0"><h2 class="sh" style="margin:0">${esc(p.name)}</h2><p class="mini" style="margin:4px 0 0">${esc(p.sub||'')}</p></div><button class="starb" data-act="toggleSave" aria-label="저장">${ic('star',24,sv?'currentColor':'#667580')}</button></div>
  <div class="pmeta">${ic('walk',18,'#667580')} 도보 약 ${walkMin(p)}분 · ${distTxt(p)}</div>
  <div class="two" style="margin-top:14px"><button class="btn b3" data-act="back">뒤로</button><button class="btn b1 blue" data-act="startRoute" data-k="place">${ic('dirfab',20,'#fff')} 길찾기</button></div></div></div>`}
-const NEW_COND_MS=5200;
+const NEW_COND_MS=2000;
 function markNewConds(base){const had=base?.conds||{},keys=Object.keys(S.conds).filter(k=>had[k]!==S.conds[k]),lim=S.limitSet&&base?.limit==null;S.newConds=keys.length||lim?{keys,lim,t:0}:null}
 function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.includes(key)))return '';
  if(!S.routes||S.loading)return ' data-new="hold"';
  if(!n.t){n.t=Date.now();const names=[...n.keys.map(k=>CL[k]),...(n.lim?['시간 제한']:[])].filter(Boolean);setTimeout(()=>{toast('✓ '+names.map(x=>'‘'+x+'’').join(', ')+' 조건을 반영했어요');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#toast').classList.remove('show'),3800)},0)}const gone=Date.now()-n.t;
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
  return ` data-new="fade" style="--nd:-${gone}ms"`}
-function condRow(){const fresh=S.newConds?.keys||[],k=Object.keys(S.conds).sort((a,b)=>fresh.includes(b)-fresh.includes(a)||S.conds[b]-S.conds[a]);const a=k.map(conditionChip);
+function condRow(){const k=Object.keys(S.conds).sort((a,b)=>S.conds[b]-S.conds[a]);const a=k.map(conditionChip);
  if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);
  if(!a.length)a.push('<span class="cc">최단 시간 기준</span>');
  if(MD()==='walk')a.push(...missingLabels(S.unsupported).map(missingChip));
