@@ -9008,7 +9008,7 @@ for(const [base,reverse] of DIRECTIONS)for(const key of [base,reverse])for(const
 for(let n=0;n<=15;n++){const id='pref-lim'+n;TITEM[id]=[id,'추가 시간 '+n+'분 이내','a','lim'+n]}
 
 /* 첫 화면 · MY WAY 오프닝 */
-const WAY_INTRO_MS=1500, WAY_RETURN_MS=600;
+const WAY_INTRO_MS=1500, WAY_RETURN_MS=1200;
 function wayIntroHTML(){
  const playing=framePreview?'':' is-playing';
  return `<div class="way-intro${playing}" style="--way-intro-time:${S.introMs??WAY_INTRO_MS}ms" role="img" aria-label="MY WAY">
