@@ -18,14 +18,19 @@
 <script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;type=content-script&amp;dmn=file.notion.com&amp;url=https%3A%2F%2Ffile.notion.com%2Ff%2Ff%2F93d11ceb-7325-81c7-b527-000380f7a9c9%2Ff32d1a92-01d0-4391-9cae-a00ee4feae13%2Fbright_app.html%3Ftable%3Dblock%26id%3D42311ceb-7325-8058-8fa7-ec2a13e3dc9c%26spaceId%3D93d11ceb-7325-81c7-b527-000380f7a9c9%26expirationTimestamp%3D1795651200000%26signature%3DLe-ffu9tyPUpvs63WRM85lzgpkNK-VWVpFLXolLIo34%26download%3Dtrue%26downloadName%3Dbright_app.html&amp;app=firefox.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script><script async type="text/javascript" nonce="9829f7a1ca664d3c96621f0e513" src="//local.adguard.org?ts=1795605316079&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script>
 // A file tab may discover the local app, but never calls its AI endpoint directly.
-const compareTrial=new URLSearchParams(location.search).get('compare')==='1';
+const launchParams=new URLSearchParams(location.search);
+const compareTrial=launchParams.get('compare')==='1';
+const walkDemo=launchParams.get('demo')==='walk';
 const mywayLocalApp=(async()=>{
  if(location.protocol!=='file:'||window.self!==window.top||new URLSearchParams(location.search).has('offline'))return false;
  const base='http://localhost:8787/';
  try{
   const response=await fetch(base+'myway-local.txt',{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(650)});
   if(response.ok&&await response.text()==='myway-local-v1'){
-   location.replace(compareTrial?base+'?compare=1':base);
+   const local=new URL(base);
+   if(compareTrial)local.searchParams.set('compare','1');
+   if(walkDemo)local.searchParams.set('demo','walk');
+   location.replace(local.href);
    return true
   }
  }catch{}
@@ -9289,6 +9294,16 @@ async function prepareMap(walking){
  try{initLive()}catch(e){console.warn('live',e)}
  drawMap();fitView(false)
 }
+function openWalkDemo(){
+ // Use the normal route calculation without recording a search or changing saved preferences.
+ S.start={...CNU,sub:CNU.name};
+ S.dest={...ONSEN};S.destText=S.destPicked=ONSEN.name;
+ S.req='밝고 조용한 길로, CCTV와 비상벨을 지나고 계단과 사고다발·범죄주의 구간을 피해줘. 방향 전환이 적고 화장실과 쉼터가 가까우면 좋겠어. 5분까지 돌아가도 돼.';
+ usePrefs({conds:{bright:3,quiet:3,cctv:3,bell:2,stairs:2,acc:2,crime:2,turns:1,toilet:1,rest:1},limit:5});
+ S.screen='chat';S.snap=0;
+ render();runFind()
+}
+
 async function startApp(){
  if(await mywayLocalApp)return;
 const user=LS.get('bk_user',null),hasUser=user&&Object.hasOwn(USERS,user.persona);
@@ -9352,7 +9367,7 @@ if(framePreview){
 })();
 }else{
  const returning=hasUser||LS.get('bk_onboarding_done',false);
- const skip=returning&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const skip=walkDemo||returning&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  S.introMs=returning?WAY_RETURN_MS:WAY_INTRO_MS;
  S.screen='splash';
  // Keep the logo outside #ui so drawing the next screen does not remove it.
@@ -9376,7 +9391,8 @@ if(framePreview){
  try{
   await Promise.all([intro,walking]);
   if(S.screen!=='splash')return;
-  if(returning)go(hasUser?'home':'who',{animate:false});
+  if(walkDemo)openWalkDemo();
+  else if(returning)go(hasUser?'home':'who',{animate:false});
   else{S.onb=0;go('onb')}
   if(cover&&fadeMs){
    cover.setAttribute('aria-hidden','true');
