@@ -866,6 +866,10 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .cc-key-line.dark{border-top:4px dashed #151515}
 .cc-key-area{width:16px;height:13px;border:1px solid #B47700;background:#FFC24755;border-radius:4px}
 .cc-off .cc-key{filter:grayscale(1);opacity:.32}
+.rfloat:has(.cc-missing){gap:4px;padding-inline:12px!important}
+.rfloat .cc.cc.cc-missing{display:inline-flex;align-items:center;gap:4px;min-height:28px;pointer-events:auto!important;cursor:pointer;background:#f9fafb!important;color:#505d6a!important;border:1px dashed #84909c!important}
+.cc-missing i{display:grid;place-items:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font:700 11px Georgia}
+.cc-missing span{max-width:15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rcards .rcd.rcd.rcd-wait{width:100%!important;flex:1 1 auto!important}
 .rcards .rcd.rcd.rcd-wait::before,.rcards .rcd.rcd.rcd-wait::after{content:none!important}
 .rbottom .rcards.rcards:last-child{padding-bottom:calc(var(--bot) + 20px)!important}
@@ -6364,7 +6368,14 @@ function missingRequests(text,u){
  }
  return [...new Set(items)]
 }
+function missingLabels(items){
+ return [...new Set((items||[]).map(s=>/^(?:나무\s*)?그늘(?:이|은)?\s*(?:많(?:고|은|은\s*길|게)|있는(?:\s*길)?)?$/.test(s.trim())?'그늘 많은 길':s.trim()))]
+}
+function missingChip(label,i){
+ return `<button type="button" class="cc cc-missing" data-act="missingInfo" data-v="${i}" aria-label="${esc(label)} 미반영 이유"><i aria-hidden="true">i</i><span>${esc(label)}</span> 미반영</button>`
+}
 function missingHTML(items){
+ items=missingLabels(items);
  return items?.length?'<div class="ux-info warn" role="status"><strong>반영하지 못한 조건</strong>'+esc(items.join(' · '))+'<br>현재 경로 계산에서 지원하지 않아요.</div>':''
 }
 function editSummary(r){
@@ -6373,8 +6384,8 @@ function editSummary(r){
  const diff=r.time-old.time;
  return (same?'이전과 같은 경로':'이전과 다른 경로')+' · '+(diff?(diff>0?'+':'')+diff+'분':'소요 시간 동일')
 }
-function routeNotes(r){
- let html=missingHTML(S.unsupported);
+function routeNotes(r,details=true){
+ let html=details?missingHTML(S.unsupported):'';
  if(r&&hardStairs()&&r.stairM>0)html+='<div class="ux-info warn">선택한 길에 등록된 계단이 있어요. 다른 후보를 확인하거나 조건을 수정해 주세요.</div>';
  if(!r)return html;
  const old=S.previousWalk;
@@ -6383,15 +6394,16 @@ function routeNotes(r){
   const rows=metrics.map(m=>esc(m.label+' '+m.before+' → '+m.value+' ('+m.change+')'));
   html+='<div class="ux-info"><strong>조건 수정 전 선택 경로와 비교</strong>'+esc(editSummary(r))+'<br>'+old.time+'분 → '+r.time+'분'+(rows.length?'<br>'+rows.join('<br>'):'')+'</div>'
  }
+ if(!details)return html;
  const estimates=routeComparison(r,r).filter(m=>['bright','quiet','crowd'].includes(m.axis)).map(m=>m.label);
  if(estimates.length)html+='<div class="ux-info"><strong>추정한 조건</strong>'+esc(estimates.join(' · '))+'<br>조명 위치, 도로 또는 주변 업소 자료를 이용한 추정치예요.</div>';
  return html
 }
 function routeNotice(){
- const r=route(S.sel),miss=S.unsupported||[];
+ const r=route(S.sel);
  const blocked=r&&hardStairs()&&r.stairM>0;
- const title=[blocked?'필수 조건 미충족 · 계단 '+r.stairM+'m':'',miss.length?'미반영 · '+miss[0].slice(0,18)+(miss.length>1?' 외 '+(miss.length-1)+'개':''):'',editSummary(r)].filter(Boolean);
- return title.length?'<details class="ux-notice"><summary>'+esc(title.join(' / '))+'</summary>'+routeNotes(r)+'</details>':''
+ const title=[blocked?'필수 조건 미충족 · 계단 '+r.stairM+'m':'',editSummary(r)].filter(Boolean);
+ return title.length?'<details class="ux-notice"><summary>'+esc(title.join(' / '))+'</summary>'+routeNotes(r,false)+'</details>':''
 }
 function openTripEditor(){
  const {conds,limit}=tripPrefs();
@@ -6592,7 +6604,11 @@ function newCondAttr(key){const n=S.newConds;if(!n||!(key===null?n.lim:n.keys.in
  if(gone>=NEW_COND_MS){S.newConds=null;return ''}
  return ` data-new="fade" style="--nd:-${gone}ms"`}
 function condRow(){const fresh=S.newConds?.keys||[],k=Object.keys(S.conds).sort((a,b)=>fresh.includes(b)-fresh.includes(a)||S.conds[b]-S.conds[a]);const a=k.map(conditionChip);
- if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);return a.length?a.join(''):'<span class="cc">최단 시간 기준</span>'}
+ if(S.limitSet)a.push(`<span class="cc on"${newCondAttr(null)}>${S.limit===0?'돌아가지 않기':'추가 시간 '+S.limit+'분 이내'}</span>`);
+ if(!a.length)a.push('<span class="cc">최단 시간 기준</span>');
+ if(MD()==='walk')a.push(...missingLabels(S.unsupported).map(missingChip));
+ return a.join('')
+}
 function barHTML(r){const g=Math.min(100,Math.round(r.gaps.reduce((a,x)=>a+(x.e-x.s),0)/r.dlen*100)),m=Math.min(100-g,r.main),o=Math.max(0,100-g-m);return `<div class="mbar"><i class="m" style="width:${m}%"></i><i class="r" style="width:${o}%"></i><i class="p" style="width:${g}%"></i></div><div class="mleg"><span><i class="m"></i>큰길 ${m}%</span><span><i class="r"></i>골목 ${o}%</span>${g?`<span><i class="p"></i>미확인 ${g}%</span>`:''}</div>`}
 function resultsHTML(){
  let h=`<div class="topbar"><div class="rbox"><div class="rrows"><div class="rrow"><i class="ring g"></i><span>${esc(S.start.sub||'현재 위치')}</span></div><div class="rrow"><i class="ring r"></i><b>${esc(S.dest?S.dest.name:'')}</b><button class="ib sm stb" data-act="saveDest" aria-label="저장">${ic('star',22,isSaved(S.dest)?'#FFC247':'#c3c9d0')}</button></div></div><div class="rbtns"><button class="ib sm" data-act="goHome" aria-label="닫기">${ic('close',22,'#667580')}</button></div><button class="rreq" data-act="editCond">${ic('spark',16,'#0878D1')}<span>${S.req?esc(S.req):'원하는 길을 말해 보세요'}</span><em>수정</em></button></div><div class="ccrow">${condRow()}</div></div><div class="rbottom" id="rsheet">`;
@@ -7311,6 +7327,11 @@ document.addEventListener('click',async e=>{
   case 'saveDest':{const p=S.dest;if(!p)break;if(USERS[S.persona].places.some(([l,q])=>q.name===p.name)){toast('기본 저장 장소예요');break}let sv=LS.get(K('saved'),[]);if(sv.some(q=>q.name===p.name)){sv=sv.filter(q=>q.name!==p.name);toast('저장을 해제했어요')}else{sv.unshift({name:p.name,sub:p.sub||'',ll:p.ll});toast('저장 탭에 저장했어요')}LS.set(K('saved'),sv);render();break}
   case 'unsave':{const p=(S._plist||[])[+el.dataset.i];if(!p)break;LS.set(K('saved'),LS.get(K('saved'),[]).filter(q=>q.name!==p.name));toast('저장을 해제했어요');render();break}
   case 'retryRoute':{if(S.dest)startRoute(S.dest);break}
+  case 'missingInfo':{
+   const label=missingLabels(S.unsupported)[+v];
+   toast(label==='그늘 많은 길'?'그늘 정보가 없어 반영하지 못했어요.':'‘'+label+'’ 조건은 아직 경로 계산에서 지원하지 않아요.');
+   break
+  }
   case 'condMap':
   case 'mapOverlay':{
    const on=!routeOverlayKeys().includes(v);
