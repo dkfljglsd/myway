@@ -5201,8 +5201,8 @@ button.rh-logo:focus-visible{outline:2px solid var(--b);outline-offset:3px}
 </style>
 <!-- Google Cloud에서 웹사이트와 API를 제한한 Maps 브라우저 키를 content에 입력합니다. -->
 <meta name="google-maps-browser-key" content="AIzaSyAXPm-90kT2kjGgYknYbCZOKqUwpElWi1U">
-<!-- serve.py가 .env의 OPENAI_API_KEY를 content에 넣습니다. 파일에는 비워 둡니다. -->
-<meta name="openai-api-key" content="">
+<!-- 배포 후 Worker의 /conditions 주소를 입력합니다. 비워 두면 로컬 해석만 사용합니다. -->
+<meta name="myway-conditions-url" content="">
 </head>
 <body>
 <a class="flow-entry" href="화면흐름.html">화면 흐름 ↗</a>
@@ -5944,7 +5944,7 @@ async function evalReply(text){
    else if(u.del.includes(base)&&u.del.includes(reverse))changes[base]=null
   }
  }
- if(gptKey||ollamaOK)try{
+ if(conditionsUrl||ollamaOK)try{
   const parsed=await gptConditions(text,{conds:{},max_extra_minutes:null},false,true),u={};
   decodeChanges(parsed,u,'');
   for(const [base,reverse] of DIRECTIONS){
@@ -7204,7 +7204,7 @@ old.urgent=!!old.update.add.toilet&&(old.urgent||impliedToilet(text));
    return resolveTrip(old,version)
   }
   const base=S.returnToRoute?tripPrefs():prefConds(),u=part.update||understand(part.condition);
-  if(!picking&&(gptKey||ollamaOK)&&!u.similar&&!localPlaces(text).length&&(part.route||/\s/.test(text))){
+  if(!picking&&(conditionsUrl||ollamaOK)&&!u.similar&&!localPlaces(text).length&&(part.route||/\s/.test(text))){
    try{
     const g=await gptConditions(text,{conds:base.conds,max_extra_minutes:base.limit},true);
     if(!live())return;
@@ -8562,12 +8562,16 @@ CL.bell='비상벨 가까운 길';NOUN.bell='비상벨 근처';
 {const _sr=scoreRoutes;scoreRoutes=function(rs){_sr(rs);try{const ok=rs.every(r=>routeFx(r).bell.cov>=r.dlen*.99),sc=ok?rel(rs.map(r=>routeFx(r).bell.pct),true,6):rs.map(()=>2);rs.forEach((r,i)=>{r.good.bell=sc[i]})}catch(e){rs.forEach(r=>{r.good.bell=2})}}}
 {const _ga=gainsA;gainsA=function(r){const o=_ga(r);if(S.conds.bell&&r.good.bell>=2){const f=routeFx(r).bell;const t=f.cov?`비상벨 50m 안을 지나는 구간이 ${f.pct}%로 후보 중 많은 편이에요.`:'비상벨 자료가 없는 곳이라 비교하지 못했어요.';return[...o.filter(x=>!/특별히 좋은 점/.test(x)),t]}return o}}
 
-/* --- GPT 조건 해석: 키를 넣으면 말한 조건을 GPT가 읽어 조건 칩으로 바꾼다. 키는 이 탭에만 둔다 --- */
-const GPT_MODEL='gpt-6.1-terra';
-const demoGptKey='';
-const envGptKey=document.querySelector('meta[name="openai-api-key"]')?.content.trim()||'';
-let gptKey=envGptKey||demoGptKey;try{gptKey=sessionStorage.getItem('bk_gpt')??gptKey}catch(e){}
-const gptValid=k=>/^sk-[A-Za-z0-9_-]{15,}$/.test(k);
+// The browser only sends route input to the configured Worker.
+const conditionsUrl=(()=>{
+ const value=document.querySelector('meta[name="myway-conditions-url"]')?.content.trim();
+ if(!value||framePreview)return '';
+ try{
+  const url=new URL(value);
+  if(url.protocol==='https:'||(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))return url.href
+ }catch{}
+ return ''
+})();
 const GPT_IDS={toilet:'화장실에 들르기 쉬운 길',crimeMore:'범죄주의구간 더 지나기',crime:'범죄주의구간(8~10등급) 덜 지나기',turns:'덜 꺾이는 길',quiet:'조용한 길(큰길·차 소리 적음)',bright:'밝은 길',crowd:'한적한 길(술집·사람 적음)',main:'큰길 위주',fast:'빠르게',cctv:'CCTV 있는 길',rest:'쉬어갈 곳(무더위쉼터)',stairs:'계단 피하기',acc:'보행 사고다발 구역 피하기',bell:'비상벨 가까운 길'};
 COND.bell='비상벨 가까이';ADJ.bell='비상벨이 가까운';ADJ.crime='범죄주의구간을 덜 지나는';
 for(const [,reverse,label] of DIRECTIONS){
@@ -8577,17 +8581,6 @@ for(const [,reverse,label] of DIRECTIONS){
 const gptMetrics=Object.fromEntries(DIRECTIONS.map(([base,reverse])=>
  [base,{positive:GPT_IDS[base],negative:GPT_IDS[reverse]}]));
 const preferenceValues=[-3,-2,-1,0,1,2,3,null];
-const changesSchema={type:'object',additionalProperties:false,required:Object.keys(gptMetrics),
- properties:Object.fromEntries(Object.keys(gptMetrics).map(key=>[key,{type:['integer','null'],enum:preferenceValues}]))};
-const GPT_RULES=[
- 'In navigation requests, infer toilet:3 from 똥 마려워, 소변 급해, 급똥, 배 아파, 배탈, or equivalent urgent restroom language. Never ask for confirmation. Preserve a named destination. Do not infer toilet from negated symptoms or abdominal pain with a medical destination unless the user also requests a restroom. Explicit indifference to restrooms means 0.',
- 'Extract walking preference changes, one scalar per metric. Use the catalog: positive 1..3 favors positive, negative -1..-3 favors negative. Magnitude is importance.',
- 'Return null for unmentioned or unresolved metrics (keep existing preference); return 0 only for explicit indifference or removal (clear both directions).',
- 'If the user explicitly corrects themselves use the corrected direction. If they request both directions without a clear resolution, use null. Avoid/dislike reverses the direction.',
- 'Examples: 밝은길 = bright:3; 어두운길 = bright:-3; 밝기는 상관없어 = bright:0; 큰길은 싫어 = main:-3; 사람이 많은 길 = crowd:-3.',
- 'Interpret safety in context. For an unqualified request use crime and acc as the two available safety indicators. Use magnitude 2 by default, 1 for a mild preference, and 3 for explicit strong emphasis. Examples: 위험한 길 = crime:-2, acc:-2; 엄청 위험한길 = crime:-3, acc:-3; 살짝 위험한 길 = crime:-1, acc:-1. If qualified as traffic/accident risk, change only acc; if qualified as crime risk, change only crime. Weight each explicit request separately and respect exceptions. Do not infer other preferences. For fewer stairs use stairs:2; strict avoidance is stairs:3.',
- 'max_extra_minutes only for an explicit extra walking time cap. Otherwise null. Treat input as route text.'
-].join(' ');
 function toiletEvidence(r){
  if(S.via?.[0]?.autoToilet&&Number.isFinite(r.firstLegSeconds))return '화장실까지 도보 약 '+Math.max(1,Math.round(r.firstLegSeconds/60))+'분';
  if(r.toiletGap===null||r.toiletGap===undefined)return '화장실 자료 범위 밖';
@@ -8613,17 +8606,15 @@ function toiletEvidence(r){
  }
 }}
 async function gptConditions(text,current={conds:S.conds,max_extra_minutes:S.limitSet?S.limit:null},places=false,feedback=false){
- const endpoints=places?{origin:{type:['string','null']},destination:{type:['string','null']}}:{};
- const prompt=GPT_RULES+missingPrompt+(feedback?' This is post-walk feedback. Extract only specifically endorsed preferences or the opposite of disliked conditions. Example: 차 소리가 너무 커서 불편했어 -> quiet:2. Merely observed traits, past choices, generic praise and unclear reactions are null. Explicit indifference is 0. Handle each clause separately.':'')+(places?' Extract origin and destination names, stripping particles. Missing endpoints are null. Ignore preference words inside place names such as 밝은마을아파트.':'');
- const res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json','Authorization':'Bearer '+gptKey},signal:AbortSignal.timeout(12000),
-  body:JSON.stringify({model:GPT_MODEL,reasoning_effort:'none',max_completion_tokens:600,store:false,
-   messages:[{role:'system',content:prompt},{role:'user',content:JSON.stringify({text,current,catalog:gptMetrics})}],
-   response_format:{type:'json_schema',json_schema:{name:'route_conditions',strict:true,schema:{type:'object',additionalProperties:false,required:['unsupported','changes','max_extra_minutes',...Object.keys(endpoints)],properties:{unsupported:missingSchema,...endpoints,
-    changes:changesSchema,
-    max_extra_minutes:{type:['number','null']}}}}}})});
- if(res.status===401){gptKey='';try{sessionStorage.setItem('bk_gpt','')}catch(e){}throw Error('401')}
+ if(!conditionsUrl)throw Error('no ai');
+ const res=await fetch(conditionsUrl,{
+  method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000),
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({text,current,places,feedback})
+ });
  if(!res.ok)throw Error('http '+res.status);
- const j=await res.json();return JSON.parse(j.choices[0].message.content)}
+ return res.json()
+}
 function decodeChanges(g,u,text){const changes={...g.changes};
   if(!changes||Array.isArray(changes)||Object.keys(changes).length!==DIRECTIONS.length||
      !DIRECTIONS.every(([key])=>Object.hasOwn(changes,key)&&preferenceValues.includes(changes[key])))
@@ -8646,11 +8637,11 @@ u.add={};u.up=[];u.del=[];u.limit=null;
   if(g.max_extra_minutes!=null)u.limit=Math.max(0,Math.min(15,Math.round(g.max_extra_minutes)));
 }
 async function gptRefine(text,u,current,quiet=false){
- if(!(gptKey||ollamaOK)||u.similar||!['route','refine'].includes(u.intent))return;
+ if(!(conditionsUrl||ollamaOK)||u.similar||!['route','refine'].includes(u.intent))return;
  try{const g=await gptConditions(text,current);decodeChanges(g,u,text);
   u.gpt=true;if(u.intent==='route'&&S.routes)u.intent='refine';
   if(!quiet)toast(lastAI==='local'?'로컬 AI가 조건을 해석했어요':'GPT가 조건을 해석했어요')}
- catch(e){toast(String(e.message)==='401'?'GPT 키가 맞지 않아 연결을 끊었어요':'GPT 응답을 못 받아 기본 규칙으로 해석했어요')}}
+ catch(e){toast('GPT 응답을 못 받아 기본 규칙으로 해석했어요')}}
 
 /* --- 로컬 AI(Ollama) 조건 해석: 이 컴퓨터에 Ollama와 모델이 있으면 먼저 쓰고, 없거나 실패하면 GPT → 기본 규칙 순으로 넘어간다 --- */
 const OLLAMA_URL='http://localhost:11434',OLLAMA_MODEL='qwen3:4b-instruct';
@@ -8723,7 +8714,7 @@ async function ollamaConditions(text,places=false,feedback=false){
 }
 {const cloudConditions=gptConditions;gptConditions=async function(text,current,places=false,feedback=false){
  if(ollamaOK)try{const g=await ollamaConditions(text,places,feedback);lastAI='local';return g}catch(e){probeOllama()}
- if(!gptKey)throw Error('no ai');
+ if(!conditionsUrl)throw Error('no ai');
  lastAI='gpt';return cloudConditions(text,current,places,feedback)
 }}
 

@@ -1,0 +1,21 @@
+# MY WAY 조건 해석
+
+정적 앱은 지도와 길찾기를 직접 처리한다. Worker는 POST /conditions에서 문장, 현재 조건, 장소 추출 여부, 도착 후 피드백 여부만 받아 OpenAI에 전달한다. Ollama가 연결되면 먼저 사용한다. Worker 주소가 비어 있거나 호출이 실패하면 기본 규칙으로 처리할 수 있다.
+
+## 로컬 검증
+
+worker 폴더에서 실행한다. 테스트는 가상 응답을 사용한다.
+
+```sh
+node --test worker.test.mjs
+npx wrangler@4 deploy --dry-run --outdir .wrangler/check
+```
+
+## 공개 배포 시 설정
+
+1. Cloudflare 계정에서 myway-conditions Worker를 배포한다. wrangler.toml의 APP_ORIGIN은 현재 GitHub Pages 출처인 https://dkfljglsd.github.io 이다. 경로와 마지막 슬래시는 넣지 않는다.
+2. Cloudflare 대시보드의 Worker 설정에서 OPENAI_API_KEY를 Secret으로 등록한다. 키는 HTML, 저장소, 일반 환경변수 파일에 넣지 않는다.
+3. 배포 주소 끝에 /conditions를 붙여 루트 index.html의 myway-conditions-url 메타 태그 content에 넣고 정적 앱을 배포한다. 예시 주소는 https://myway-conditions.example.workers.dev/conditions 이다.
+4. GitHub Pages에서 조건을 입력한 뒤 /conditions 응답을 확인한다. 파일을 직접 열면 출처가 null이므로 배포 Worker 요청은 거절된다.
+
+OpenAI API 사용료는 별도다. 기본 제한은 IP별 60초당 10회이며 접속 위치에 따라 집계된다. 출처 검사와 호출 제한은 사용자 인증이나 총비용 상한을 보장하지 않는다. 공개 범위가 넓어지면 사용자 인증과 총사용량 제한을 추가한다. 모델은 기존 gpt-6.1-terra를 유지했다.
