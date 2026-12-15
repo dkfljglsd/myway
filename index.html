@@ -587,7 +587,12 @@ body:has(.rh) .ours-ctl{display:none!important}
 /* 홈: 그림을 화면 전체 배경(아래쪽 기준)으로 깔고 내용은 그 위에 */
 /* The artwork belongs to the lower home surface, behind the controls. */
 .rh-places{position:relative;isolation:isolate;display:flow-root;padding:0 20px calc(var(--bot) + 76px);background:var(--ui-surface)}
-.rh-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;margin:0 -20px;background:var(--ui-surface)}
+.rh-scroll{position:relative;z-index:1;overflow-y:auto;overscroll-behavior:contain;min-height:0;margin:-14px -20px 0;background:var(--ui-surface);border-radius:20px 20px 0 0;box-shadow:0 -4px 16px rgba(20,30,60,.13)}
+.rh-grip{position:sticky;top:0;z-index:1;display:grid;place-items:center;height:26px;background:var(--ui-surface);cursor:grab;touch-action:none;user-select:none}
+.rh-grip::before{content:"";width:38px;height:5px;border-radius:3px;background:#cfd3da}
+.rh-grip:active{cursor:grabbing}
+.rh-grip:focus-visible::before{background:#0878d1}
+.rh-places .rh-quick{margin-top:0}
 .rh-places-bg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;mix-blend-mode:multiply;mask-image:linear-gradient(to bottom,#000 0%,#000 calc(100% - 64px),transparent)}
 .rh-places-bg::before{content:"";position:absolute;inset:-48px 0 auto;aspect-ratio:941/1170;background:var(--myway) center bottom/100% auto no-repeat;opacity:.13;transform:translateY(var(--art-offset,0px))}
 @media(prefers-reduced-motion:reduce){.rh-places-bg::before{transform:none}}
@@ -6949,6 +6954,7 @@ function render({focusSearch=true,revealRoute=false}={}){
   ui.querySelector('.rh-map').prepend(mapElement);
   const home=ui.querySelector('.rh-scroll'),background=home.querySelector('.rh-places-bg');
   const syncBackground=()=>background.style.setProperty('--art-offset',Math.max(0,home.scrollTop)*0.6+'px');
+  bindHomeGrip(home);
   home.scrollTop=homeScroll;
   syncBackground();
   home.addEventListener('scroll',syncBackground,{passive:true});
@@ -7366,6 +7372,32 @@ document.addEventListener('focusin',e=>{if(e.target.id==='cinp')S.focus=true});
 document.addEventListener('focusout',e=>{if(e.target.id==='cinp')setTimeout(()=>{S.focus=document.activeElement&&document.activeElement.id==='cinp'},0)});
 
 /* 바텀시트 드래그 */
+function bindHomeGrip(list){
+ const grip=list.querySelector('.rh-grip'),root=list.parentElement,area=root.querySelector('.rh-map');
+ const space=root.clientHeight-root.querySelector('.rh-brand').offsetHeight;
+ const min=Math.min(132,space*0.4),max=Math.max(min,space-126);
+ let start=null;
+ function resize(height){
+  const value=Math.max(min,Math.min(max,height));
+  root.style.setProperty('--home-map',value+'px');
+  S.homeMapRatio=value/space;
+  grip.setAttribute('aria-valuenow',Math.round(100*(max-value)/(max-min||1)));
+  map?.invalidateSize({pan:false,debounceMoveend:true})
+ }
+ if(space<=0)return;
+ resize(S.homeMapRatio==null?area.offsetHeight:space*S.homeMapRatio);
+ grip.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  e.stopPropagation();grip.setPointerCapture(e.pointerId);
+  start={id:e.pointerId,y:e.clientY,h:area.offsetHeight}
+ };
+ grip.onpointermove=e=>{if(start?.id===e.pointerId)resize(start.h+e.clientY-start.y)};
+ grip.onlostpointercapture=()=>{start=null};
+ grip.onkeydown=e=>{
+  const target={ArrowUp:area.offsetHeight-32,ArrowDown:area.offsetHeight+32,Home:max,End:min}[e.key];
+  if(target!=null){e.preventDefault();resize(target)}
+ }
+}
 function bindDrag(){const sh=$('#sheet'),gr=$('#grab');if(!sh||!gr)return;let d=null;
  gr.addEventListener('pointerdown',e=>{d={y:e.clientY,h:sh.offsetHeight,m:false};gr.setPointerCapture(e.pointerId);sh.style.transition='none'});
  gr.addEventListener('pointermove',e=>{if(!d)return;const dy=d.y-e.clientY;if(Math.abs(dy)>4)d.m=true;sh.style.height=Math.max(sheetPx(0)*.8,Math.min(sheetPx(2),d.h+dy))+'px'});
@@ -8223,7 +8255,7 @@ function refHome(){S._plist=placeList();
  }).join('');
  return `<div class="rh">${mapHeaderHTML()}
  <div class="rh-map" aria-label="주변 지도" role="region">${locationButton()}</div>
- <div class="rh-scroll" id="home-places"><section class="rh-places"><div class="rh-places-bg" aria-hidden="true"></div><div class="rh-quick">${shortcuts}${q('즐겨찾기','star','tab','data-v="saved"')}</div>
+ <div class="rh-scroll" id="home-places"><div class="rh-grip" role="separator" tabindex="0" aria-label="장소 목록 높이 조절" aria-valuenow="50"></div><section class="rh-places"><div class="rh-places-bg" aria-hidden="true"></div><div class="rh-quick">${shortcuts}${q('즐겨찾기','star','tab','data-v="saved"')}</div>
  <div class="rh-h"><h3>자주 가는 곳</h3><button class="ib sm" data-act="tab" data-v="saved" aria-label="전체 보기">${ic('back',20,'#151515',180)}</button></div>
  <div class="rh-list tab-list">${S._plist.slice(0,4).map(p=>placeRow(p,S._plist.indexOf(p))).join('')}</div></section></div></div>${tabs('home')}`}
 homeHTML=function(){return refHome()};
