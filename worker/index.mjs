@@ -149,17 +149,28 @@ export default {
       input=parseInput(JSON.parse(body+decoder.decode()));
     } catch { return fail(400); }
     if (!input) return fail(400);
+    let stage='limit';
     try {
       const {success}=await env.LIMIT.limit({key:request.headers.get('CF-Connecting-IP')||'local'});
       if (!success) return fail(429);
+      stage='request';
       const upstream=await fetch('https://api.openai.com/v1/chat/completions',{
         method:'POST',redirect:'manual',signal:AbortSignal.timeout(11000),
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.OPENAI_API_KEY},
         body:JSON.stringify(completion(input))
       });
-      if (!upstream.ok) return fail(upstream.status===429?429:502);
+      if (!upstream.ok) {
+        const code=(await upstream.json().catch(()=>null))?.error?.code;
+        const known=['invalid_api_key','insufficient_quota','model_not_found','rate_limit_exceeded','unsupported_country_region_territory','unsupported_parameter','unsupported_value','invalid_json_schema','missing_scope'];
+        console.warn('MYWAY_AI upstream '+upstream.status+' '+(known.includes(code)?code:'other'));
+        return fail(upstream.status===429?429:502);
+      }
+      stage='response';
       const payload=await upstream.json();
       return Response.json(result(JSON.parse(payload.choices[0].message.content),input),{headers});
-    } catch (e) { return fail(e.name==='TimeoutError'?504:502); }
+    } catch (e) {
+      console.warn('MYWAY_AI '+stage+' '+(e.name==='TimeoutError'?'timeout':'failed'));
+      return fail(e.name==='TimeoutError'?504:502);
+    }
   }
 };
