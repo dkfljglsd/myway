@@ -6110,7 +6110,10 @@ async function evalReply(text){
  if(conditionsUrl||allowOllama)try{
   const parsed=await gptConditions(text,{conds:{},max_extra_minutes:null},false,true),u={};
   decodeChanges(parsed,u,'');
+  // 문장에서 규칙이 이미 방향을 읽어 낸 축은 그대로 둔다. 작은 모델은 "소음이 신경 쓰였어"를 소음 많은 길로 거꾸로 답하기도 한다.
+  const ruled=new Set(Object.keys(changes).filter(k=>changes[k]));
   for(const [base,reverse] of DIRECTIONS){
+   if(ruled.has(base))continue;
    delete changes[base];
    if(u.add[base]||u.add[reverse])changes[base]=u.add[base]?base:reverse;
    else if(u.del.includes(base)&&u.del.includes(reverse))changes[base]=null
