@@ -604,6 +604,38 @@ body{background:#dfe3ea}
 .rh-hero p{position:relative;font-size:14px;color:#555;margin:0;max-width:190px}
 .rh-search{display:flex;align-items:center;gap:10px;height:58px;padding:0 10px 0 18px;border-radius:999px;background:#fff;box-shadow:0 4px 18px rgba(21,21,21,.12),0 0 0 1px rgba(21,21,21,.05);color:#6b7280;font-size:var(--ui-action);margin-top:-4px;cursor:pointer;position:relative;z-index:2}.rh-search>span{flex:1}
 .rh-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+/* 장소 별명 */
+.sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rh-q>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rh-q[data-empty="true"]{opacity:.5;box-shadow:none}
+.prow .row-x{flex:none;width:28px;height:28px;border-radius:50%;background:#f1f3f5;display:grid;place-items:center}
+.nick-b{flex:none;padding:5px 9px;border:1px solid #d5dbe2;border-radius:999px;background:#fff;color:#4a5560;font-size:12px;font-weight:600}
+.scrim.nick-scrim{z-index:200}
+.msheet.nick-sheet{display:flex;flex-direction:column;gap:10px;max-height:78%}
+.nick-sheet .aih{display:flex;align-items:center;justify-content:space-between}
+.nick-sheet .aih b{font-size:17px}
+.nick-note{margin:0}
+.nick-rows{display:flex;flex-direction:column;border:1px solid #e9edf1;border-radius:14px;overflow:hidden}
+.nick-row{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;text-align:left;border-bottom:1px solid #eef0f2;background:#fff}
+.nick-row:last-child{border-bottom:0}
+.nick-row.has-pin{padding:0 10px 0 8px;gap:8px}
+.nick-name{flex:0 0 5.4em;min-width:0;height:36px;padding:0 8px;border:1px solid #e3e8ee;border-radius:9px;background:#f6f8fa;font:inherit;font-size:15px;font-weight:700;color:#151515;outline:0}
+.nick-name:focus{border-color:#0878D1;background:#fff}
+.nick-row.is-empty .nick-name{color:#667580}
+.nick-place{flex:1;min-width:0;min-height:48px;padding:0 2px;text-align:left;font-size:13px;color:#667580;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nick-row.is-empty .nick-place{color:#0878D1;font-weight:600}
+.nick-row .row-x{flex:none;width:28px;height:28px;border-radius:50%;background:#f1f3f5;display:grid;place-items:center}
+.nick-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 2px 8px 12px;text-align:left}
+.nick-pin{flex:none;padding:5px 10px;border:1px solid #d5dbe2;border-radius:999px;background:#fff;color:#667580;font-size:12px;font-weight:700}
+.nick-pin.on{background:#0878D1;border-color:#0878D1;color:#fff}
+.nick-row b{flex:none;max-width:45%;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nick-row span{flex:1;min-width:0;font-size:13px;color:#667580;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nick-row em{flex:none;font-style:normal;font-size:12px;font-weight:600;color:#0878D1}
+.nick-row.is-empty b{color:#8a909c}
+.nick-place{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:600}
+.nick-input{width:100%;height:46px;padding:0 14px;border:1px solid #cfd6de;border-radius:12px;font-size:16px;outline:0}
+.nick-input:focus{border-color:#0878D1}
+.nick-sheet .btn{flex:none}.nick-sheet .nick-add{height:44px;font-size:15px}
 .rh-q{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:16px;background:#fff;box-shadow:0 2px 12px rgba(21,21,21,.1);font-size:13px;color:#151515;font-weight:600}
 .rh-q[aria-disabled="true"]{opacity:.42;cursor:default;box-shadow:none}
 .rh-h{display:flex;justify-content:space-between;align-items:center;margin:7px 0 4px}
@@ -984,6 +1016,12 @@ body:has(.rview) .ours-ctl2{display:none!important}
 .preference-page .taste-sentence.taste-first{padding:0;margin:0 0 5px}
 .taste-first .cin{background:transparent}
 .inline-entry{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+.q-ghost{position:absolute;inset:0 48px 0 19px;line-height:44px;font-size:var(--ui-title);white-space:pre;overflow:hidden;pointer-events:none;color:#9aa3ad}
+.q-ghost>span{visibility:hidden}
+.q-suggest{display:flex;align-items:center;gap:8px;width:calc(100% - 2*var(--my-gutter,16px));margin:0 var(--my-gutter,16px) 2px;padding:7px 12px;border-radius:12px;background:#eef3f8;color:#2f3a45;font-size:14px;text-align:left}
+.q-suggest[hidden]{display:none}
+.q-suggest kbd{flex:none;font:600 11px/1 ui-monospace,Menlo,monospace;padding:3px 6px;border:1px solid #c5ced8;border-radius:5px;background:#fff;color:#64707d}
+.q-suggest span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.spage,.taste-sentence) .inline-entry>input{
  width:100%;height:44px;padding:0 48px 0 18px;border:1px solid var(--my-line,#e1e5ea);
  border-radius:999px;background:var(--my-paper,var(--w));font-size:var(--ui-title);
@@ -6352,12 +6390,18 @@ const dlItem=(p,i,k)=>`<button class="dl-i" data-act="pickSug" data-k="${k}" dat
 const recentHTML=()=>{const rc=LS.get(K('recent'),[]);return rc.length?'<div class="dl-h">최근 목적지</div>'+rc.map((p,i)=>dlItem(p,i,'r')).join(''):''};
 const nomUrl=(q,n)=>{const v=S.start.ll,vb=[v[1]-.4,v[0]+.3,v[1]+.4,v[0]-.3].join(',');return 'https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=jsonv2&countrycodes=kr&accept-language=ko&limit='+n+'&viewbox='+vb+'&bounded=0'};
 const nomMap=d=>d.map(x=>{const p=x.display_name.split(', ');return{name:x.name||p[0],sub:p.slice(1,4).join(' · '),ll:[+x.lat,+x.lon]}});
+async function searchOsmPlaces(q,limit){
+ const response=await fetch(nomUrl(q,limit));
+ if(!response.ok)throw Error('장소 검색 실패 '+response.status);
+ return nomMap(await response.json());
+}
+// Google 장소 검색이 실패하면(한도 초과·차단 등) OpenStreetMap 검색으로 한 번 더 시도한다.
 async function searchRemotePlaces(q,limit){
- if(!googlePlacesEnabled){
-  const response=await fetch(nomUrl(q,limit));
-  if(!response.ok)throw Error('장소 검색 실패');
-  return nomMap(await response.json());
- }
+ if(!googlePlacesEnabled)return searchOsmPlaces(q,limit);
+ try{return await searchGooglePlaces(q,limit)}
+ catch(e){console.warn('Google 장소 검색 실패, OpenStreetMap으로 다시 시도',e);return searchOsmPlaces(q,limit)}
+}
+async function searchGooglePlaces(q,limit){
  const {Place}=await google.maps.importLibrary('places');
  const [lat,lng]=S.start.ll;
  const {places}=await Place.searchByText({
@@ -6663,7 +6707,7 @@ function placeList(){const u=USERS[S.persona],out=[],seen=new Set();
 const isSaved=p=>!!p&&(USERS[S.persona].places.some(([l,q])=>q.name===p.name)||LS.get(K('saved'),[]).some(q=>q.name===p.name));
 const savedStarHTML=(size=14)=>`<span class="saved-star" aria-hidden="true">${ic('star',size)}</span>`;
 const placePinBadge=()=>`<span class="place-pin-badge" aria-hidden="true">${ic('pin',18)}</span>`;
-const placeRow=(p,i,rm)=>`<div class="prow" data-act="goPlace" data-i="${i}">${p.saved?`<div class="pthumb is-saved">${savedStarHTML()}</div>`:placePinBadge()}<div class="pinfo"><b>${esc(p.name)}</b><small>${p.tag?'<em>'+esc(p.tag)+'</em> · ':''}도보 ${walkMin(p)}분 · ${distTxt(p)}</small></div>${rm&&p.tag==='저장'?`<button class="x" data-act="unsave" data-i="${i}" aria-label="저장 해제">${ic('close',18,'#99a2ad')}</button>`:''}<button class="pgo" data-act="startRoute" data-i="${i}" aria-label="길찾기">${ic('dirfab',22,'#fff')}</button></div>`;
+const placeRow=(p,i,rm)=>`<div class="prow" data-act="goPlace" data-i="${i}">${p.saved?`<div class="pthumb is-saved">${savedStarHTML()}</div>`:placePinBadge()}<div class="pinfo"><b>${esc(p.name)}</b><small>${p.tag?'<em>'+esc(p.tag)+'</em> · ':''}도보 ${walkMin(p)}분 · ${distTxt(p)}</small></div>${rm?rowRemoveButton(p):''}<button class="pgo" data-act="startRoute" data-i="${i}" aria-label="길찾기">${ic('dirfab',22,'#fff')}</button></div>`;
 function homeHTML(){
  const u=USERS[S.persona];S._plist=placeList();const f=S.hf||0,seg=S.hseg||0;
  const list=S._plist.filter(p=>f===0||(f===1&&p.saved)||(f===2&&!p.saved));
@@ -6676,7 +6720,7 @@ function homeHTML(){
 function searchHTML(){
  const u=USERS[S.persona],rc=LS.get(K('recent'),[]),list=S.sres;
  let h=`<div class="page spage"><div class="shd"><button class="ib" data-act="back" aria-label="뒤로">${ic('back',24)}</button><input id="q" value="${esc(S.q)}" placeholder="장소, 주소 검색" autocomplete="off"></div>
- <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${l}</button>`).join('')}</div><div class="sdiv"></div>`;
+ <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${esc(l)}</button>`).join('')}</div><div class="sdiv"></div>`;
  if(S.searchHint||!S.pickStart&&!S.pickVia&&list===null)h+='<p class="mini search-note" role="status">'+esc(S.searchHint||(S.returnToRoute?'예: 좀 더 어두운 길로':'예: 유성온천역까지 밝은 길로'))+'</p>';
  if(S.pendingTrip?.update){
   const {add,limit}=S.pendingTrip.update,names=Object.keys(add).map(k=>CL[k]);
@@ -6908,7 +6952,7 @@ function confirmProfileReset(){
   try{
    const current=JSON.parse(localStorage.getItem('bk_user'));
    if(current?.persona!==persona){toast('프로필이 변경됐어요. 새로고침해 주세요.');return}
-   const keys=['learn','feedback','mutedLearned','trips','lastreq','tsel','tasted','saved','recent'].map(K);
+   const keys=['learn','feedback','mutedLearned','trips','lastreq','tsel','tasted','saved','recent','nicks','nickEmpty','nickPinned','nickProfile'].map(K);
    if(persona==='me')keys.push(PROF_KEY);
    keys.push('bk_onboarding_done','bk_user');
    for(const key of keys)localStorage.removeItem(key);
@@ -7263,7 +7307,7 @@ function openRouteSearch(){
 function localPlaces(q){
  const alias=q.toLowerCase();
  const places=[...placeList(),...PLACES].filter(p=>
-  p.name===q||p.aliases?.includes(alias)||p.tag===q&&['집','회사','학교'].includes(q));
+  p.name===q||p.aliases?.includes(alias)||p.tag===q&&!NICK_RESERVED.includes(q));
  return places.filter((p,i)=>places.findIndex(other=>hav(other.ll,p.ll)<30)===i)
 }
 const withoutSpeaker=text=>text.replace(/^(?:나는|난|나|저는|전|저)\s+/,'');
@@ -7386,7 +7430,7 @@ async function suggestPlaces(text,version){
  }catch(e){if(S.screen==='search'&&version===searchVersion){S.sbusy=false;S.sres=[];S.searchHint='검색 버튼을 눌러 다시 시도하세요.';render()}}
 }
 async function doSearch(q){
- clearTimeout(sdeb);const text=q.trim(),version=++searchVersion;if(!text)return;
+ try{clearGhost()}catch(err){console.warn('clearGhost',err)}clearTimeout(sdeb);const text=q.trim(),version=++searchVersion;if(!text)return;
  const live=()=>S.screen==='search'&&searchVersion===version;
  const picking=S.pickStart||S.pickVia,old=S.pendingTrip;
  S.sbusy=true;S.sres=[];
@@ -7590,6 +7634,7 @@ usePrefs(next);
    else openRouteSearch();
    break;
   case 'submitSearch':void doSearch(S.q);break;
+  case 'acceptGhost':acceptGhost();break;
   case 'routeWhy':if(S.routes){S.detailOpen=true;S.noted=true;render()}break;
   case 'pickDest':{const d={name:el.dataset.n,ll:[+el.dataset.lat,+el.dataset.lng]};if(hav(d.ll,S.start.ll)<80){toast('출발지와 너무 가까워요');break}
    S.dest=d;S.destText=d.name;S.routes=null;S.sel=null;S.step='input';go('home');break}
@@ -7635,7 +7680,7 @@ usePrefs(next);
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='req')S.req=e.target.value;if(e.target.id==='dest'){S.destText=e.target.value;if(S.destText!==S.destPicked)S.destPicked=null;clearTimeout(dtm);dtm=setTimeout(()=>destSuggest(S.destText),380)}if(e.target.id==='cinp')S.draft=e.target.value;
- if(e.target.id==='q'){S.q=e.target.value;const version=++searchVersion;clearTimeout(sdeb);S.sbusy=false;$('.spage .walk-loading')?.remove();const text=S.q.trim();const header=e.target.closest('.shd');header.querySelector('[data-act="submitSearch"]').disabled=!text;if(!S.pendingTrip){S.sres=null;S.searchHint='';const list=$('.spage .pbody');if(list)list.hidden=true;const note=$('.spage .search-note');if(note)note.textContent=text?'검색 버튼이나 Enter를 눌러 주세요.':'예: 유성온천역까지 밝은 길로'}if(!S.pendingTrip&&text)sdeb=setTimeout(()=>{if(S.pickStart||S.pickVia||!splitRequest(text).route)suggestPlaces(text,version)},500)}});
+ if(e.target.id==='q'){S.q=e.target.value;setTimeout(()=>{try{predictSearch()}catch(err){console.warn('predictSearch',err)}},0);const version=++searchVersion;clearTimeout(sdeb);S.sbusy=false;$('.spage .walk-loading')?.remove();const text=S.q.trim();const header=e.target.closest('.shd');header.querySelector('[data-act="submitSearch"]').disabled=!text;if(!S.pendingTrip){S.sres=null;S.searchHint='';const list=$('.spage .pbody');if(list)list.hidden=true;const note=$('.spage .search-note');if(note)note.textContent=text?'검색 버튼이나 Enter를 눌러 주세요.':'예: 유성온천역까지 밝은 길로'}if(!S.pendingTrip&&text)sdeb=setTimeout(()=>{if(S.pickStart||S.pickVia||!splitRequest(text).route)suggestPlaces(text,version)},500)}});
 document.addEventListener('keydown',e=>{if(e.target.id==='q'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();void doSearch(S.q)}if(e.target.id==='cinp'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();userSay(e.target.value)}});
 document.addEventListener('focusin',e=>{if(e.target.id==='cinp')S.focus=true});
 document.addEventListener('focusout',e=>{if(e.target.id==='cinp')setTimeout(()=>{S.focus=document.activeElement&&document.activeElement.id==='cinp'},0)});
@@ -8104,8 +8149,9 @@ function homeHTML(){
  return h+tabs('home')}
 function searchHTML(){
  const u=USERS[S.persona],rc=LS.get(K('recent'),[]),list=S.sres;
- let h=`<div class="page spage" aria-labelledby="search-title">${tabPageHeading('검색','search-title')}<div class="shd"><div class="inline-entry"><input id="q" value="${esc(S.q)}" placeholder="장소나 경로 조건 입력" maxlength="500" enterkeyhint="search" autocomplete="off"><button class="ib" data-act="submitSearch" aria-label="검색" ${S.q.trim()?'':'disabled'}>${ic('search',20)}</button></div></div>
- <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${l}</button>`).join('')}</div>`;
+ let h=`<div class="page spage" aria-labelledby="search-title">${tabPageHeading('검색','search-title')}<div class="shd"><div class="inline-entry"><input id="q" value="${esc(S.q)}" placeholder="장소나 경로 조건 입력" maxlength="500" enterkeyhint="search" autocomplete="off"><div class="q-ghost" aria-hidden="true">${ghostBoxHTML()}</div><button class="ib" data-act="submitSearch" aria-label="검색" ${S.q.trim()?'':'disabled'}>${ic('search',20)}</button></div></div>
+ <button class="q-suggest" type="button" data-act="acceptGhost" aria-label="추천 문구로 채우기" ${ghostRest()?'':'hidden'}><kbd>Tab</kbd><span>${ghostRest()?esc(ghost.cand):''}</span></button>
+ <div class="shortcuts">${u.places.map(([l,p],i)=>`<button class="sc" data-act="goPlaceU" data-i="${i}"><span class="sci">${ic('pin',16,'#fff')}</span>${esc(l)}</button>`).join('')}</div>`;
  if(S.sbusy&&S.searchingRoute)h+=walkingProgress(0,S.searchHint);
  else if(S.searchHint||!S.pickStart&&!S.pickVia&&list===null)h+='<p class="mini search-note" role="status">'+esc(S.searchHint||(S.returnToRoute?'예: 좀 더 어두운 길로':'예: 유성온천역까지 밝은 길로'))+'</p>';
  if(S.pendingTrip?.update){
@@ -8555,13 +8601,10 @@ function mapBrowseHTML(){
 }
 function refHome(){S._plist=placeList();
  const q=(label,icn,act,attr='')=>`<button class="rh-q" data-act="${act}" ${attr}>${icn==='star'?ic('star',26,'var(--y)'):sIc(ICP[icn],'var(--t)',26)}<span>${label}</span></button>`;
- const shortcuts=[['집','home'],['회사','brief'],['학교','school']].map(([label,icon])=>{
-  const index=USERS[S.persona].places.findIndex(([tag])=>tag===label);
-  return index<0?q(label,icon,'missingPlace',`data-label="${label}" aria-disabled="true"`):q(label,icon,'goPlaceU',`data-i="${index}"`)
- }).join('');
+ const shortcuts=homeShortcutsHTML(q);
  return `<div class="rh">${mapHeaderHTML()}
  <div class="rh-map" aria-label="주변 지도" role="region">${locationButton()}</div>
- <div class="rh-scroll" id="home-places"><div class="rh-grip" role="separator" tabindex="0" aria-label="장소 목록 높이 조절" aria-valuenow="50"></div><section class="rh-places"><div class="rh-places-bg" aria-hidden="true"></div><div class="rh-quick">${shortcuts}${q('즐겨찾기','star','tab','data-v="saved"')}</div>
+ <div class="rh-scroll" id="home-places"><div class="rh-grip" role="separator" tabindex="0" aria-label="장소 목록 높이 조절" aria-valuenow="50"></div><section class="rh-places"><div class="rh-places-bg" aria-hidden="true"></div><div class="rh-quick">${shortcuts}</div>
  <div class="rh-h"><h3>자주 가는 곳</h3><button class="ib sm" data-act="tab" data-v="saved" aria-label="전체 보기">${ic('back',20,'#151515',180)}</button></div>
  <div class="rh-list tab-list">${S._plist.slice(0,4).map(p=>placeRow(p,S._plist.indexOf(p))).join('')}</div></section></div></div>${tabs('home')}`}
 homeHTML=function(){return refHome()};
@@ -9175,6 +9218,212 @@ function locationButton(){
 }
 {const _rd=render;render=function(options){applyFix();_rd(options)}}
 
+/* --- 장소 별명: 집·회사·학교 말고도 원하는 별명을 달고 고친다.
+   별명 목록은 K('nicks')에 두고 USERS[persona].places에 그대로 반영해서, 바로가기·검색("헬스장 갈래")·저장 탭이 같은 목록을 쓴다. --- */
+const NICK_STD=[['집','home'],['회사','brief'],['학교','school']],NICK_RESERVED=['저장','최근'],NICK_MAX=8;
+const nickList=()=>USERS[S.persona].places.map(([label,place])=>({label,place}));
+// 아직 장소가 없는 별명 칸. 처음에는 집·회사·학교지만 이름을 바꾸거나 지울 수 있다.
+const nickEmpty=()=>{const used=nickList().map(n=>n.label);return LS.get(K('nickEmpty'),NICK_STD.map(([label])=>label)).filter(label=>!used.includes(label))};
+// 홈 바로가기에 보이는 대표 별명(최대 3개). 따로 고르지 않았으면 목록의 앞 3개.
+const NICK_PIN_MAX=3;
+const nickPinned=()=>{const all=[...nickList().map(n=>n.label),...nickEmpty()],stored=LS.get(K('nickPinned'),null);
+ return (Array.isArray(stored)?stored.filter(label=>all.includes(label)):all).slice(0,NICK_PIN_MAX)};
+function renamePinned(from,to){const stored=LS.get(K('nickPinned'),null);if(Array.isArray(stored)&&from&&from!==to)LS.set(K('nickPinned'),[...new Set(stored.map(label=>label===from?to:label))])}
+const nickIcon=label=>NICK_STD.find(([name])=>name===label)?.[1]||'pin';
+function syncNicks(){const u=USERS[S.persona],list=u&&LS.get(K('nicks'),null);if(Array.isArray(list))u.places=list.map(n=>[n.label,n.place])}
+function saveNicks(list){LS.set(K('nicks'),list);syncNicks()}
+function setNick(place,label){
+ const list=nickList(),entry={label,place:{name:place.name,sub:place.sub||'',ll:place.ll}};
+ const at=list.findIndex(n=>n.place.name===place.name),next=list.filter((n,i)=>i!==at&&n.label!==label);
+ next.splice(at<0?next.length:Math.min(at,next.length),0,entry);
+ LS.set(K('nickEmpty'),nickEmpty().filter(name=>name!==label));saveNicks(next) // 장소가 생긴 칸은 빈 칸 목록에서 뺀다
+}
+function removeNick(name){
+ const list=nickList(),hit=list.find(n=>n.place.name===name);if(!hit)return;
+ const saved=LS.get(K('saved'),[]); // 별명만 지우고 장소는 저장 목록에 남긴다
+ if(!saved.some(p=>p.name===name)){saved.unshift(hit.place);LS.set(K('saved'),saved)}
+ saveNicks(list.filter(n=>n!==hit))
+}
+const rowRemoveButton=p=>`<button class="row-x" type="button" data-act="nickRowRemove" data-kind="${p.saved?'saved':'recent'}" data-name="${esc(p.name)}" aria-label="${esc(p.name)} ${p.saved?'저장 해제':'최근 장소에서 지우기'}">${ic('close',14,'#7b8794')}</button>`;
+function homeShortcutsHTML(q){
+ const places=USERS[S.persona].places;
+ return nickPinned().map(label=>{
+  const index=places.findIndex(([tag])=>tag===label);
+  return index<0?q(esc(label),nickIcon(label),'nickPick',`data-label="${esc(label)}" data-empty="true" aria-label="${esc(label)} 장소 정하기"`):q(esc(label),nickIcon(label),'goPlaceU',`data-i="${index}"`)
+ }).join('')+q('즐겨찾기','star','tab','data-v="saved"')
+}
+function nickSheetHTML(){
+ const n=S.nick,head=title=>`<div class="grab"><i></i></div><div class="aih"><b id="nick-title">${title}</b><button class="ib" data-act="nickClose" aria-label="닫기">${ic('close',22,'#667580')}</button></div>`;
+ let body='';
+ if(n.mode==='list'){
+  const list=nickList(),missing=nickEmpty(),pinned=nickPinned();
+  const pin=label=>`<button class="nick-pin ${pinned.includes(label)?'on':''}" data-act="nickPin" data-label="${esc(label)}" aria-pressed="${pinned.includes(label)}" aria-label="${esc(label)} 홈에 대표로 표시">대표</button>`;
+  body=head('장소 별명')+`<p class="mini nick-note">별명을 눌러 이름을 바꾸고, 장소를 눌러 다른 곳으로 바꿀 수 있어요. ‘대표’ ${NICK_PIN_MAX}개가 홈 바로가기에 보여요.</p>
+   <div class="nick-rows">${[...list.map(x=>[x.label,x.place.name]),...missing.map(label=>[label,''])].map(([label,place])=>`<div class="nick-row has-pin${place?'':' is-empty'}">
+    <input class="nick-name" value="${esc(label)}" data-orig="${esc(label)}" maxlength="${NICK_MAX}" autocomplete="off" enterkeyhint="done" aria-label="${esc(label)} 별명 이름">
+    <button class="nick-place" data-act="nickPick" data-label="${esc(label)}" aria-label="${esc(label)} 장소 ${place?'바꾸기':'정하기'}">${place?esc(place):'장소 정하기'}</button>
+    ${pin(label)}<button class="row-x" data-act="nickRemove" data-label="${esc(label)}" aria-label="${esc(label)} 별명 삭제">${ic('close',14,'#7b8794')}</button></div>`).join('')}</div>
+   <button class="btn b3 nick-add" data-act="nickPick">＋ 새 별명 추가</button>`
+ }else if(n.mode==='pick'){
+  const places=S._nickPlaces=placeList();
+  body=head(n.label?`‘${esc(n.label)}’(으)로 쓸 장소`:'별명을 달 장소')+(places.length?`<div class="nick-rows">${places.map((p,i)=>`<button class="nick-row" data-act="nickChoose" data-i="${i}"><b>${esc(p.name)}</b><span>${esc(p.tag||'')}</span></button>`).join('')}</div>`:
+   '<p class="mini nick-note">저장하거나 최근에 찾은 장소가 아직 없어요. 먼저 장소를 검색해 주세요.</p>')+
+   `<button class="btn b3 nick-add" data-act="nickSearch">다른 장소 검색하기</button>`
+ }else{
+  const current=nickList().find(x=>x.place.name===n.place.name);
+  body=head('별명 달기')+`<p class="nick-place">${ic('pin',16,'#0878D1')} ${esc(n.place.name)}</p>
+   <input id="nick-label" class="nick-input" value="${esc(n.label)}" maxlength="${NICK_MAX}" placeholder="예: 집, 헬스장, 알바" autocomplete="off" enterkeyhint="done" aria-label="별명">
+   <button class="btn b1" data-act="nickSave">별명 저장</button>
+   ${current?`<button class="btn b3 nick-add" data-act="nickPick" data-label="${esc(current.label)}">‘${esc(current.label)}’ 장소 바꾸기</button><button class="btn b3 nick-add" data-act="nickDelete">별명 지우기</button>`:''}`
+ }
+ return `<div class="scrim trip-scrim nick-scrim" data-act="nickClose"><section class="msheet nick-sheet" role="dialog" aria-modal="true" aria-labelledby="nick-title">${body}</section></div>`
+}
+function saveNickDraft(){
+ const n=S.nick,label=(n.label||'').trim().slice(0,NICK_MAX);
+ if(!label){toast('별명을 입력해 주세요');return}
+ if(NICK_RESERVED.includes(label)){toast('‘'+label+'’은 별명으로 쓸 수 없어요');return}
+ const replaced=nickList().find(x=>x.label===label&&x.place.name!==n.place.name);
+ renamePinned(nickList().find(x=>x.place.name===n.place.name)?.label,label);setNick(n.place,label);
+ toast(replaced?`‘${label}’ 별명을 ${n.place.name}(으)로 옮겼어요`:`‘${label}’ 별명을 달았어요`);
+ S.nick=n.direct?null:{mode:'list'};render()
+}
+// 목록에서 별명 이름을 바로 바꾼다(장소가 있는 별명과 빈 칸 모두).
+function renameNick(from,raw){
+ const label=(raw||'').trim().slice(0,NICK_MAX);
+ if(label===from)return true;
+ if(!label){toast('별명을 입력해 주세요');return false}
+ if(NICK_RESERVED.includes(label)){toast('‘'+label+'’은 별명으로 쓸 수 없어요');return false}
+ if(nickList().some(x=>x.label===label)||nickEmpty().includes(label)){toast('‘'+label+'’ 별명은 이미 있어요');return false}
+ const hit=nickList().find(x=>x.label===from);
+ renamePinned(from,label);
+ if(hit)setNick(hit.place,label);else LS.set(K('nickEmpty'),nickEmpty().map(name=>name===from?label:name));
+ toast('‘'+from+'’을(를) ‘'+label+'’(으)로 바꿨어요');return true
+}
+document.addEventListener('change',e=>{
+ if(!e.target.classList?.contains('nick-name'))return;
+ if(!renameNick(e.target.dataset.orig,e.target.value))e.target.value=e.target.dataset.orig;
+ render()
+});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act^="nick"]');if(!el||el.classList.contains('scrim')&&e.target!==el)return;
+ const label=el.dataset.label||'';
+ switch(el.dataset.act){
+  case 'nickOpen':S.nick={mode:'list'};break;
+  case 'nickClose':S.nick=null;break;
+  case 'nickPick':S.nick={mode:'pick',label,direct:!S.nick};break;
+  case 'nickSearch':S.nick=null;openRouteSearch();return;
+  case 'nickChoose':{const place=(S._nickPlaces||[])[+el.dataset.i];if(!place)return;
+   if(S.nick.label){ // 별명이 이미 정해져 있으면 다시 묻지 않고 바로 단다
+    const name=S.nick.label,direct=S.nick.direct;setNick(place,name);toast(`‘${name}’ 장소를 ${place.name}(으)로 정했어요`);S.nick=direct?null:{mode:'list'};break}
+   S.nick={mode:'edit',label:S.nick.label||nickList().find(x=>x.place.name===place.name)?.label||'',place};break}
+  case 'nickEdit':{const place=placeList().find(p=>p.name===el.dataset.name);if(!place)return;
+   S.nick={mode:'edit',label:nickList().find(x=>x.place.name===place.name)?.label||'',place,direct:!S.nick};break}
+  case 'nickRowRemove':{const name=el.dataset.name; // 저장·최근 줄의 X: 그 목록에서 뺀다(별명이 있으면 별명도 지운다)
+   if(el.dataset.kind==='recent'){LS.set(K('recent'),LS.get(K('recent'),[]).filter(p=>p.name!==name));toast('최근 장소에서 지웠어요')}
+   else{removeNick(name);LS.set(K('saved'),LS.get(K('saved'),[]).filter(p=>p.name!==name));toast('저장을 해제했어요')}
+   break}
+  case 'nickPin':{const pinned=nickPinned();
+   if(pinned.includes(label))LS.set(K('nickPinned'),pinned.filter(name=>name!==label));
+   else if(pinned.length>=NICK_PIN_MAX){toast('대표는 '+NICK_PIN_MAX+'개까지예요. 하나를 먼저 빼 주세요');return}
+   else LS.set(K('nickPinned'),[...pinned,label]);
+   break}
+  case 'nickRemove':{const hit=nickList().find(x=>x.label===label);
+   if(hit)removeNick(hit.place.name);else LS.set(K('nickEmpty'),nickEmpty().filter(name=>name!==label));
+   toast(hit?'‘'+label+'’ 별명을 지웠어요. 장소는 저장 목록에 남아 있어요':'‘'+label+'’ 칸을 지웠어요');break}
+  case 'nickSave':saveNickDraft();return;
+  case 'nickDelete':{const n=S.nick;removeNick(n.place.name);toast('별명을 지웠어요. 장소는 저장 목록에 남아 있어요');S.nick=n.direct?null:{mode:'list'};break}
+  default:return
+ }
+ render()
+});
+document.addEventListener('input',e=>{if(e.target.id==='nick-label'&&S.nick)S.nick.label=e.target.value});
+document.addEventListener('keydown',e=>{if(e.target.id==='nick-label'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();saveNickDraft()}
+ if(e.target.classList?.contains('nick-name')&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur()}});
+{const draw=render;render=function(options){syncNicks();draw(options)}}
+{const overlay=overlayHTML;overlayHTML=function(){return S.nick?nickSheetHTML():overlay()}}
+// 프로필에서 집·회사를 "새로 바꿨을 때만" 별명 목록의 같은 별명을 따라 바꾼다.
+// 앱을 켤 때마다 프로필 값으로 덮어쓰면 별명 시트에서 고친 집·회사·학교가 되돌아가므로, 마지막으로 반영한 프로필 값과 비교한다.
+{const apply=applyProfile;applyProfile=function(p){
+ apply(p);
+ const seen=LS.get('bk_me_nickProfile',null),now={};
+ for(const [label,place] of USERS.me.places)now[label]=place.name;
+ const list=LS.get('bk_me_nicks',null);
+ if(Array.isArray(list)){
+  for(const [label,place] of USERS.me.places){
+   if(!seen||seen[label]===place.name)continue; // 처음 한 번은 기록만 한다
+   const next=list.filter(n=>n.label!==label&&n.place.name!==place.name);
+   next.unshift({label,place});list.length=0;list.push(...next)
+  }
+  LS.set('bk_me_nicks',list);USERS.me.places=list.map(n=>[n.label,n.place])
+ }
+ LS.set('bk_me_nickProfile',now)
+}}
+
+/* --- 검색어 예측: 입력 중인 문장을 회색 글자로 이어 보여 주고 Tab(또는 아래 추천 줄 터치)으로 채운다.
+   후보는 저장한 장소·별명과 내 조건으로 만든다. --- */
+const HANGUL=c=>{const n=c.charCodeAt(0)-0xAC00;return n>=0&&n<11172?[Math.floor(n/588),Math.floor(n%588/28),n%28]:null};
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JONG=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const JONG_FIRST={ㄳ:'ㄱ',ㄵ:'ㄴ',ㄶ:'ㄴ',ㄺ:'ㄹ',ㄻ:'ㄹ',ㄼ:'ㄹ',ㄽ:'ㄹ',ㄾ:'ㄹ',ㄿ:'ㄹ',ㅀ:'ㄹ',ㅄ:'ㅂ'},JUNG_FIRST={9:8,10:8,11:8,14:13,15:13,16:13,19:18};
+// 입력(text) 뒤에 이어 붙일 나머지 글자. 한글 조합 중인 마지막 글자(유성오 → 유성온천역)는 같은 글자로 본다.
+function ghostMatch(text,cand){
+ const n=text.length;if(!n||!cand||cand.length<n)return null;
+ if(cand.startsWith(text))return cand.slice(n)||null;
+ if(cand.slice(0,n-1)!==text.slice(0,n-1))return null;
+ const c=text[n-1],d=HANGUL(cand[n-1]);if(!d)return null;
+ if(c.trim()&&CHO.includes(c))return CHO.indexOf(c)===d[0]?cand.slice(n)||null:null;
+ const h=HANGUL(c);if(!h||h[0]!==d[0])return null;
+ if(h[1]!==d[1])return !h[2]&&JUNG_FIRST[d[1]]===h[1]?cand.slice(n)||null:null;
+ if(!h[2]||JONG_FIRST[JONG[d[2]]]===JONG[h[2]])return cand.slice(n)||null;
+ const next=!d[2]&&cand[n]?HANGUL(cand[n]):null;
+ return next&&CHO[next[0]]===JONG[h[2]]?cand.slice(n+1)||null:null
+}
+let ghost={cand:'',ai:false},ghostTimer=0,ghostCtl=null;
+const ghostCache=new Map();
+function ghostPhrases(){
+ const mine=Object.keys(S.conds||{}).filter(k=>ADJ[k]).sort((a,b)=>S.conds[b]-S.conds[a]);
+ return [...new Set([...mine,'bright','quiet','main','stairs','turns'])].map(k=>ADJ[k]+' 길로')
+}
+function ghostLocal(text){
+ const names=[...new Set(placeList().flatMap(p=>p.tag&&!NICK_RESERVED.includes(p.tag)?[p.tag,p.name]:[p.name]))],phrases=ghostPhrases();
+ if(S.pickStart||S.pickVia)return names;
+ if(S.returnToRoute)return phrases.flatMap(p=>['좀 더 '+p,p]);
+ const out=[],to=text.match(/^.*까지\s*/),from=(text.match(/^.*(?:에서|부터)\s+/)||[''])[0];
+ if(to)for(const p of phrases)out.push(to[0].trimEnd()+' '+p);
+ for(const name of names)out.push(from+name+'까지 '+phrases[0]);
+ // 조건부터 말하는 문장(밝은 길로 가고 싶어 / 밝은길로 …)도 이어 준다. 띄어쓰기는 입력한 대로 따른다.
+ for(const k of Object.keys(ADJ))for(const road of [' 길로','길로'])out.push(ADJ[k]+road+' 가고 싶어');
+ return out
+}
+const ghostRest=()=>S.screen==='search'&&!S.pendingTrip?ghostMatch(S.q,ghost.cand):null;
+const ghostBoxHTML=()=>{const rest=ghostRest();return rest?`<span>${esc(S.q)}</span>${esc(rest)}`:''};
+function paintGhost(){
+ const box=$('.q-ghost'),bar=$('.q-suggest');if(!box||!bar)return;
+ const rest=ghostRest();box.innerHTML=ghostBoxHTML();bar.hidden=!rest;bar.querySelector('span').textContent=rest?ghost.cand:''
+}
+function clearGhost(){clearTimeout(ghostTimer);ghostCtl?.abort();ghost={cand:'',ai:false};paintGhost()}
+function predictSearch(){
+ clearTimeout(ghostTimer);ghostCtl?.abort();
+ const text=S.q;
+ if(!text.trim()||S.pendingTrip){ghost={cand:'',ai:false};paintGhost();return}
+ // 이미 보여 준 예측이 계속 맞으면 그대로 둔다(타이핑할 때마다 문구가 바뀌지 않게).
+ if(!ghostMatch(text,ghost.cand)){
+  const cached=ghostCache.get(text);
+  ghost={cand:cached||ghostLocal(text).find(c=>ghostMatch(text,c))||'',ai:!!cached}
+ }
+ paintGhost();
+}
+function acceptGhost(){
+ const q=$('#q');if(!q||!ghostRest())return false;
+ const cand=ghost.cand;
+ q.blur();q.value=cand;q.focus();q.setSelectionRange(cand.length,cand.length); // blur로 한글 조합을 끝낸 뒤 채운다
+ q.dispatchEvent(new Event('input',{bubbles:true}));return true
+}
+document.addEventListener('keydown',e=>{
+ if(e.target.id!=='q'||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey)return;
+ const tab=e.key==='Tab'||e.code==='Tab',right=e.key==='ArrowRight'&&!e.isComposing&&e.target.selectionStart===e.target.value.length;
+ if((tab||right)&&ghostRest()){e.preventDefault();acceptGhost()}
+});
+
 /* --- 실제 사용자 프로필: 이름 · 집 · 회사/학교를 직접 입력 (데모 인물 대신) --- */
 const PROF_KEY='bk_profile';
 function loadProfile(){try{return JSON.parse(localStorage.getItem(PROF_KEY)||'null')}catch(e){return null}}
@@ -9335,8 +9584,8 @@ function savedHTML(){
   ${tabPageHeading('저장','saved-title')}
   <div class="saved-map" role="region" aria-label="저장한 장소 지도"></div>
   <div class="pbody saved-scroll">
-   <h3 class="sec">저장한 장소</h3>
-   <div class="tab-list">${rows(true)||'<p class="mini list-empty">저장한 장소가 없어요. 장소 상세에서 별표를 누르면 여기에 표시돼요.</p>'}</div>
+   <div class="sec-row"><h3 class="sec">저장한 장소</h3><button class="nick-b" type="button" data-act="nickOpen">별명 추가·편집</button></div>
+   <div class="tab-list">${rows(true)||'<p class="mini list-empty">저장한 장소가 없어요.</p>'}</div>
    <h3 class="sec">최근 장소</h3>
    <div class="tab-list">${rows(false)||'<p class="mini list-empty">최근 장소가 없어요.</p>'}</div>
   </div>${tabs('saved')}
